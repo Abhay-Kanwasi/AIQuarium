@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {
+    "types": ["vite-plugin-react-swc/auto", "react", "react-dom"]
+  }
+}
