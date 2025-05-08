@@ -1,0 +1,38 @@
+# devops/Dockerfile.backend
+
+# === Stage 1: Build dependencies with uv ===
+FROM python:3.10-slim AS builder
+
+WORKDIR /app
+
+# Install build dependencies and uv
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends gcc python3-dev && \
+    pip install --no-cache-dir uv
+
+# Add uv to PATH
+ENV PATH="/root/.local/bin:${PATH}"
+
+# Copy requirements
+COPY backend/requirements/dev.txt ./
+
+# Create venv and install dependencies using global `uv`
+RUN uv venv /venv && \
+    uv pip install -r dev.txt --python /venv/bin/python
+
+# === Stage 2: Final runtime image ===
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Copy virtual environment from builder stage
+COPY --from=builder /venv /venv
+COPY backend/ .
+
+# Set up PATH so we can run Python packages
+ENV PATH="/venv/bin:${PATH}"
+
+# Expose port and run server
+EXPOSE 8000
+
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
