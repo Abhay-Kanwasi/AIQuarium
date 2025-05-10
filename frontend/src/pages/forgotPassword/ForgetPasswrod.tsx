@@ -27,7 +27,7 @@ import { getBaseURL } from '../../helpers/axios';
 
 import { createAppTheme } from '../../themes/CustomTheme';
 import { CARD_HEADING, CARD_SUBHEADING } from '../../constants/CardMessages';
-import HeaderBar from '../../components/Header';
+import HeaderBar from '../../components/header/Header';
 
 // Define theme options type
 type ThemeMode = 'light' | 'dark';

@@ -392,11 +392,11 @@ const Dashboard: React.FC = () => {
                 </Box>
               </Fade>
             </Grid>
-            {/* <Grid item xs={12} md={6}>
+            <Grid item xs={12} md={6}>
               <Fade in={true} style={{ transitionDelay: '300ms' }}>
                 <Box 
                   component="img"
-                  src="/api/placeholder/600/400"
+                  src="/LandingPage.png"
                   alt="AI Tools Illustration"
                   sx={{
                     width: '100%',
@@ -406,7 +406,7 @@ const Dashboard: React.FC = () => {
                   }}
                 />
               </Fade>
-            </Grid> */}
+            </Grid>
           </Grid>
         </Container>
       </Box>
@@ -526,7 +526,7 @@ const Dashboard: React.FC = () => {
       <Box 
         sx={{ 
           py: 10, 
-          backgroundColor: theme.palette.mode === 'light' ? 'primary.main' : 'rgba(37, 99, 235, 0.9)',
+          backgroundColor: theme.palette.mode === 'light' ? 'primary.main' : 'rgba(11, 23, 51, 0.9)',
           color: '#fff'
         }}
       >

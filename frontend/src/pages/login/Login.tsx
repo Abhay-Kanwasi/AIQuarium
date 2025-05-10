@@ -23,7 +23,7 @@ import {
   AutoAwesome
 } from '@mui/icons-material';
 
-import HeaderBar from '../../components/Header';
+import HeaderBar from '../../components/header/Header';
 import { getBaseURL } from '../../helpers/axios';
 
 import { CARD_BUTTON, CARD_ERRORS } from '../../constants/CardMessages';

@@ -29,7 +29,7 @@ import {
 import { getBaseURL } from '../../helpers/axios';
 import { CARD_BUTTON } from '../../constants/CardMessages';
 import { createAppTheme } from '../../themes/CustomTheme';
-import HeaderBar from '../../components/Header';
+import HeaderBar from '../../components/header/Header';
 
 // Define theme options type
 type ThemeMode = 'light' | 'dark';
