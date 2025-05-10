@@ -1,5 +1,11 @@
 {
-  "compilerOptions": {
-    "types": ["vite-plugin-react-swc/auto", "react", "react-dom"]
-  }
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
 }
