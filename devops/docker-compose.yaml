@@ -9,8 +9,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - static_volume:/app/static
-      - media_volume:/app/media
+      - ../backend:/app  # Mount the full backend for hot-reload support
     env_file:
       - ../.env
     environment:
@@ -18,12 +17,15 @@ services:
       - SQL_DATABASE=${DB_NAME}
       - SQL_USER=${DB_USER}
       - SQL_PASSWORD=${DB_PASSWORD}
-      - SQL_HOST=${DB_HOST}
-      - SQL_PORT=${DB_PORT}
+      - SQL_HOST=db
+      - SQL_PORT=5432
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - aiquarium-network
     restart: unless-stopped
+    command: python manage.py runserver 0.0.0.0:8000
 
   frontend:
     build:
@@ -33,35 +35,28 @@ services:
     ports:
       - "5173:5173"
     volumes:
-      - frontend_volume:/app
+      - ../frontend:/app  # Mount frontend code for live reload
+    working_dir: /app
     env_file:
       - ../.env
-    restart: unless-stopped
-
-  db:
-    image: postgres:16-alpine
-    container_name: aiquarium-db
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
-    ports:
-      - "5432:5432"
     networks:
       - aiquarium-network
+    restart: unless-stopped
+    command: npm run dev
+
+  db:
+    image: postgres:14
+    environment:
+      POSTGRES_DB: aiquarium
+      POSTGRES_USER: aiquarium
+      POSTGRES_PASSWORD: aiquarium
     healthcheck:
-      test: ["CMD", "pg_isready", "-q", "-d", "${DB_NAME}", "-U", "${DB_USER}"]
-      interval: 5s
+      test: ["CMD", "pg_isready", "-U", "aiquarium"]
+      interval: 10s
       timeout: 5s
       retries: 5
-    restart: unless-stopped
 
 volumes:
-  static_volume:
-  media_volume:
-  frontend_volume:
   pgdata:
 
 networks:
