@@ -34,7 +34,7 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from "react-router-dom";
 import { createAppTheme } from '../../themes/CustomTheme';
-
+import { CARD_BUTTON ,FOOTER_HEADING,FOOTER_SUBHEADING,LANDING_PAGE_HEADING, LANDING_PAGE_SUBHEADING } from '../../constants/CardMessages';
 // Define theme options type
 type ThemeMode = 'light' | 'dark';
 
@@ -300,14 +300,14 @@ const Dashboard: React.FC = () => {
             }}
           >
             <AutoAwesome sx={{ mr: 1 }} />
-            AIQuarium
+            AIQuarium 
           </Typography>
           <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 2 }}>
             <Button color="inherit">Tools</Button>
             <Button color="inherit">About</Button>
             <Button color="inherit">Pricing</Button>
             <Button color="inherit">Contact</Button>
-            <Button variant="contained" color="primary" onClick={handleSignIn}>Sign In</Button>
+            <Button variant="contained" color="primary" onClick={handleSignIn}>{CARD_BUTTON.SIGN_IN}</Button>
           </Box>
           <IconButton
             size="large"
@@ -420,7 +420,7 @@ const Dashboard: React.FC = () => {
             align="center"
             sx={{ mb: 2 }}
           >
-            Our AI Tools
+            {LANDING_PAGE_HEADING.HEADING1}
           </Typography>
           <Typography
             variant="h6"
@@ -429,7 +429,7 @@ const Dashboard: React.FC = () => {
             paragraph
             sx={{ mb: 6, maxWidth: 700, mx: 'auto' }}
           >
-            Discover our collection of powerful AI tools designed to help you work smarter, not harder
+            {LANDING_PAGE_SUBHEADING.SUBHEADING1}
           </Typography>
           <Grid container spacing={4}>
             {toolsData.map((tool, index) => (
@@ -460,7 +460,7 @@ const Dashboard: React.FC = () => {
             align="center"
             sx={{ mb: 2 }}
           >
-            Why Choose AIQuarium
+            {LANDING_PAGE_HEADING.HEADING2}
           </Typography>
           <Typography
             variant="h6"
@@ -469,7 +469,7 @@ const Dashboard: React.FC = () => {
             paragraph
             sx={{ mb: 6, maxWidth: 700, mx: 'auto' }}
           >
-            We combine cutting-edge AI with intuitive design to deliver tools that make a difference
+            {LANDING_PAGE_SUBHEADING.SUBHEADING2}
           </Typography>
           <Grid container spacing={4} justifyContent="center">
             {featuresData.map((feature, index) => (
@@ -495,7 +495,7 @@ const Dashboard: React.FC = () => {
             align="center"
             sx={{ mb: 2 }}
           >
-            What Our Users Say
+            {LANDING_PAGE_HEADING.HEADING3}
           </Typography>
           <Typography
             variant="h6"
@@ -504,7 +504,7 @@ const Dashboard: React.FC = () => {
             paragraph
             sx={{ mb: 6, maxWidth: 700, mx: 'auto' }}
           >
-            Trusted by professionals and businesses worldwide
+            {LANDING_PAGE_SUBHEADING.SUBHEADING3}
           </Typography>
           <Grid container spacing={4}>
             {testimonialsData.map((testimonial, index) => (
@@ -534,10 +534,10 @@ const Dashboard: React.FC = () => {
           <Grid container spacing={4} alignItems="center" justifyContent="center">
             <Grid item xs={12} textAlign="center">
               <Typography component="h2" variant="h3" gutterBottom>
-                Ready to Supercharge Your Work?
+                {LANDING_PAGE_HEADING.HEADING4}
               </Typography>
               <Typography variant="h6" paragraph sx={{ mb: 4, opacity: 0.9 }}>
-                Join thousands of professionals using AIQuarium to boost their productivity
+                {LANDING_PAGE_SUBHEADING.SUBHEADING4}
               </Typography>
               <Button
                 variant="contained"
@@ -553,7 +553,7 @@ const Dashboard: React.FC = () => {
                   }
                 }}
               >
-                Get Started Free
+                {CARD_BUTTON.GET_STARTED}
               </Button>
             </Grid>
           </Grid>
@@ -572,60 +572,59 @@ const Dashboard: React.FC = () => {
             <Grid item xs={12} md={4}>
               <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center' }}>
                 <AutoAwesome sx={{ mr: 1 }} />
-                AIQuarium
+                {FOOTER_HEADING.AIQUARIUM}
               </Typography>
               <Typography variant="body2" color="text.secondary" paragraph>
-                Empowering creators and businesses with next-generation AI tools.
+               {FOOTER_SUBHEADING.AIQUARIUM_SUBHEADING}
               </Typography>
             </Grid>
             <Grid item xs={6} md={2}>
               <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-                Products
+                {FOOTER_HEADING.PRODUCTS}
               </Typography>
               <Typography variant="body2" color="text.secondary" paragraph>
-                AI Text Generator<br />
-                Image Creator<br />
-                Code Assistant<br />
-                Data Analyzer
+                {FOOTER_SUBHEADING.AI_TEXT_GENERATOR}<br />
+                {FOOTER_SUBHEADING.IMAGE_CREATOR}<br />
+                {FOOTER_SUBHEADING.CODE_ASSISTANT}<br />
+                {FOOTER_SUBHEADING.DATA_ANALYZER}
               </Typography>
             </Grid>
             <Grid item xs={6} md={2}>
               <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-                Company
+                {FOOTER_HEADING.COMPANY}
               </Typography>
               <Typography variant="body2" color="text.secondary" paragraph>
-                About Us<br />
-                Careers<br />
-                Blog<br />
-                Contact
+                {FOOTER_SUBHEADING.ABOUT_US}<br />
+                {FOOTER_SUBHEADING.CAREERS}<br />
+                {FOOTER_SUBHEADING.BLOG}<br />
+                {FOOTER_SUBHEADING.CONTACT}
               </Typography>
             </Grid>
             <Grid item xs={6} md={2}>
               <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-                Resources
+                {FOOTER_HEADING.RESOURCE}
               </Typography>
               <Typography variant="body2" color="text.secondary" paragraph>
-                Documentation<br />
-                API Reference<br />
-                Tutorials<br />
-                Support
+                {FOOTER_SUBHEADING.DOCUMENTATION}<br />
+                {FOOTER_SUBHEADING.API_REFERENCE}<br />
+                {FOOTER_SUBHEADING.TUTORIAL}<br />
+                {FOOTER_SUBHEADING.SUPPORT}
               </Typography>
             </Grid>
             <Grid item xs={6} md={2}>
               <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-                Legal
+                {FOOTER_HEADING.LEGAL}
               </Typography>
               <Typography variant="body2" color="text.secondary" paragraph>
-                Privacy Policy<br />
-                Terms of Service<br />
-                Cookie Policy<br />
-                GDPR
+                {FOOTER_SUBHEADING.PRIVACY_POLICY}<br />
+                {FOOTER_SUBHEADING.TERMS_OF_SERVICE}<br />
+                {FOOTER_SUBHEADING.COOKIE_POLICY}<br />
               </Typography>
             </Grid>
           </Grid>
           <Divider sx={{ my: 3 }} />
           <Typography variant="body2" color="text.secondary" align="center">
-            © {new Date().getFullYear()} AIQuarium. All rights reserved.
+            © {new Date().getFullYear()} {FOOTER_SUBHEADING.ALL_RIGHTS_RESERVED}
           </Typography>
         </Container>
       </Box>
