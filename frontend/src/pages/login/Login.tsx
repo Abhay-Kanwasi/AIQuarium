@@ -1,134 +1,348 @@
-import { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Box, Grid, TextField, Button, Link, InputAdornment, Card, CardContent, Typography } from '@mui/material';
-import EmailIcon from '@mui/icons-material/Email';
-import LockIcon from '@mui/icons-material/Lock';
-import { getBaseURL } from '../../helpers/axios';
-import { CARD_BUTTON, CARD_ERRORS } from '../../constants/CardMessages';
+import {
+  Box,
+  TextField,
+  Button,
+  Link,
+  InputAdornment,
+  Card,
+  CardContent,
+  Typography,
+  Fade,
+  ThemeProvider,
+  Container,
+  CssBaseline,
+  useMediaQuery,
+} from '@mui/material';
 
-const Login = () => {
+import {
+  Email as EmailIcon,
+  Lock as LockIcon,
+  AutoAwesome
+} from '@mui/icons-material';
+
+import HeaderBar from '../../components/Header';
+import { getBaseURL } from '../../helpers/axios';
+
+import { CARD_BUTTON, CARD_ERRORS } from '../../constants/CardMessages';
+import { createAppTheme } from '../../themes/CustomTheme';
+
+// Define theme options type
+type ThemeMode = 'light' | 'dark';
+
+const Login: React.FC = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("")
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [showError, setShowError] = useState(false);
+  
+  // Detect system preference for dark mode
+  const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
+  const [mode, setMode] = useState<ThemeMode>(prefersDarkMode ? 'dark' : 'light');
+  const theme = useMemo(() => createAppTheme(mode), [mode]);
 
-  const handleSubmit = (event: { preventDefault: () => void; }) => {
-    event.preventDefault();
-    let data ={
-        email: email,
-        password: password
+  // Toggle theme
+  const toggleTheme = () => {
+    setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
+  };
+
+  // Update error visibility with animation
+  useEffect(() => {
+    if (error) {
+      setShowError(true);
     }
-    console.log("data", data)
+  }, [error]);
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    let data = {
+      email: email,
+      password: password
+    };
+    
     axios
       .post(`${getBaseURL()}/api/login/`, data)
       .then((res) => {
-        console.log("response", res)
         localStorage.setItem("auth", JSON.stringify({
-            access: res.data.access,
-            refresh: res.data.refresh,
-            user: res.data.user,
+          access: res.data.access,
+          refresh: res.data.refresh,
+          user: res.data.user,
         }));
         navigate("/");
       })
       .catch((err) => {
-        console.log("error", err)
-        if (err.message) {console.log(err.message)
-            if(err.response.data && err.response.data.active_status === 'inactive') {
-                if(err.response.data.otp) {
-                    navigate(`/activate/${email}`);
-                } else {
-                    setError('Invalid credentials!')
-                }
+        if (err.message) {
+          if(err.response?.data?.active_status === 'inactive') {
+            if(err.response.data.otp) {
+              navigate(`/activate/${email}`);
+            } else {
+              setError('Invalid credentials!');
             }
-          setError(err.request.response);
+          }
+          setError(err.request?.response || 'Invalid credentials!');
         }
       });
   }
 
   const handleSignup = () => {
-    navigate("/register")
+    navigate("/register");
   };
+  
   const handleForgotPassword = () => {
-    navigate("/forgot-password")
+    navigate("/forgot-password");
+  };
+
+  const handleBackToHome = () => {
+    navigate("/");
   };
 
   return (
-    <Box style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '95vh' }}>
-            <Grid container spacing={2} justifyContent="center">
-                <Grid item lg={3} md={6} xs={10}>
-                    <Card variant="outlined">
-                        <CardContent>
-                            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
-                                <div style={{ backgroundColor: 'rgba(65, 147, 169, 0.4)', padding: '0.5rem', borderRadius: '50%' }}>
-                                    <img width="60" height="60" src="https://img.icons8.com/?size=100&id=kDoeg22e5jUY&format=png&color=000000" alt="user"/>
-                                </div>
-                            </div>
-                            <TextField
-                                label="Email"
-                                required
-                                variant="outlined"
-                                style={{ width: '100%', marginBottom: '1rem' }}
-                                InputProps={{
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <EmailIcon />
-                                        </InputAdornment>
-                                    ),
-                                }}
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                            />
-                            <TextField
-                                label="Password"
-                                type="password"
-                                required
-                                variant="outlined"
-                                style={{ width: '100%', marginBottom: '1rem' }}
-                                InputProps={{
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <LockIcon />
-                                        </InputAdornment>
-                                    ),
-                                }}
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                            />
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Box 
+        sx={{ 
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          backgroundColor: theme.palette.background.default,
+          backgroundImage: mode === 'light' 
+            ? 'radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.1), rgba(255, 255, 255, 0) 70%)'
+            : 'radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.05), rgba(15, 23, 42, 0) 70%)',
+        }}
+      >
+        <HeaderBar
+            mode={mode}
+            toggleTheme={toggleTheme}
+            handleBackToHome={handleBackToHome}
+        />
 
-                            {error &&
-                                <Typography variant="body2" color="error" align="center" style={{ marginBottom: '1rem' }}>
-                                    {CARD_ERRORS.INVALID_ERROR}
-                                </Typography>
-                            }
+        {/* Main Content */}
+        <Container 
+          component="main" 
+          maxWidth="sm"
+          sx={{ 
+            flex: 1, 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            py: 4
+          }}
+        >
+          <Fade in={true} timeout={800}>
+            <Card 
+              elevation={4}
+              sx={{ 
+                width: '100%',
+                p: 3,
+                borderRadius: 4,
+                transition: 'transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out',
+                '&:hover': {
+                  transform: 'translateY(-8px)',
+                  boxShadow: theme.shadows[10],
+                }
+              }}
+            >
+              <CardContent>
+                <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      width: 80,
+                      height: 80,
+                      borderRadius: '50%',
+                      backgroundColor: mode === 'light' 
+                        ? 'rgba(37, 99, 235, 0.1)' 
+                        : 'rgba(96, 165, 250, 0.1)',
+                    }}
+                  >
+                    <AutoAwesome sx={{ fontSize: 40, color: mode === 'light' ? '#2563eb' : '#60a5fa' }} />
+                  </Box>
+                </Box>
 
-                            <div style={{ textAlign: 'center' }}>
-                                <Button
-                                    onClick={handleSubmit}
-                                    variant='contained'
-                                    style={{ width: '80%', marginBottom: '1rem' }}
-                                    sx={{
-                                        backgroundColor:'#4465B7',
-                                        '&:hover': {
-                                            backgroundColor: '#0E4491',
-                                            color: 'white',
-                                        },
-                                    }}
-                                >
-                                    {CARD_BUTTON.LOGIN}
-                                </Button>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '1rem' }}>
-                                <Link onClick={handleForgotPassword} style={{ cursor: 'pointer', paddingRight: '10px' }}>Forgot password?</Link>
-                                <span>|</span>
-                                <Link onClick={handleSignup} style={{ cursor: 'pointer', paddingLeft: '10px' }}>Register</Link>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </Grid>
-            </Grid>
-        </Box>
-  )
-}
+                <Typography 
+                  variant="h4" 
+                  align="center" 
+                  fontWeight={700} 
+                  sx={{ 
+                    mb: 1,
+                    background: mode === 'light' 
+                      ? 'linear-gradient(90deg, #2563eb 0%, #10b981 100%)' 
+                      : 'linear-gradient(90deg, #60a5fa 0%, #34d399 100%)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                  }}
+                >
+                  Welcome Back
+                </Typography>
+
+                <Typography 
+                  variant="body1" 
+                  color="text.secondary" 
+                  align="center" 
+                  sx={{ mb: 4 }}
+                >
+                  Sign in to access your AI tools and workspace
+                </Typography>
+
+                <form onSubmit={handleSubmit}>
+                  <TextField
+                    fullWidth
+                    label="Email"
+                    required
+                    variant="outlined"
+                    margin="normal"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <EmailIcon color="primary" />
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        borderRadius: 2,
+                      }
+                    }}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        fontWeight: 500,
+                      },
+                      '& .MuiInputBase-input': {
+                        fontWeight: 500,
+                      }
+                    }}
+                  />
+
+                  <TextField
+                    fullWidth
+                    label="Password"
+                    type="password"
+                    required
+                    variant="outlined"
+                    margin="normal"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LockIcon color="primary" />
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        borderRadius: 2,
+                      }
+                    }}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        fontWeight: 500,
+                      },
+                      '& .MuiInputBase-input': {
+                        fontWeight: 500,
+                      }
+                    }}
+                  />
+
+                  <Fade in={showError} timeout={500} unmountOnExit>
+                    <Typography 
+                      variant="body2" 
+                      color="error" 
+                      align="center" 
+                      sx={{ 
+                        mt: 2,
+                        mb: 2,
+                        fontWeight: 600,
+                        padding: 1,
+                        borderRadius: 1,
+                        backgroundColor: mode === 'light' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.2)',
+                      }}
+                    >
+                      {error || CARD_ERRORS.INVALID_ERROR}
+                    </Typography>
+                  </Fade>
+
+                  <Box sx={{ textAlign: 'center', mt: 3 }}>
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      color="primary"
+                      fullWidth
+                      size="large"
+                      sx={{
+                        py: 1.5,
+                        fontSize: '1.1rem',
+                        fontWeight: 600,
+                        '&:hover': {
+                          transform: 'translateY(-2px)',
+                          boxShadow: theme.shadows[8],
+                        },
+                        transition: 'all 0.2s ease-in-out'
+                      }}
+                    >
+                      {CARD_BUTTON.LOGIN}
+                    </Button>
+                  </Box>
+                </form>
+
+                <Box 
+                  sx={{ 
+                    display: 'flex', 
+                    justifyContent: 'center', 
+                    alignItems: 'center', 
+                    mt: 3,
+                    gap: 2
+                  }}
+                >
+                  <Link 
+                    onClick={handleForgotPassword} 
+                    sx={{ 
+                      cursor: 'pointer',
+                      color: theme.palette.primary.main,
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                      '&:hover': {
+                        textDecoration: 'underline'
+                      }
+                    }}
+                  >
+                    Forgot password?
+                  </Link>
+                  <Box sx={{ color: 'text.secondary' }}>|</Box>
+                  <Link 
+                    onClick={handleSignup} 
+                    sx={{ 
+                      cursor: 'pointer',
+                      color: theme.palette.primary.main,
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                      '&:hover': {
+                        textDecoration: 'underline'
+                      }
+                    }}
+                  >
+                    Register
+                  </Link>
+                </Box>
+                
+                <Typography 
+                  variant="body2" 
+                  color="text.secondary" 
+                  align="center" 
+                  sx={{ mt: 4 }}
+                >
+                  By signing in, you agree to our Terms of Service and Privacy Policy
+                </Typography>
+              </CardContent>
+            </Card>
+          </Fade>
+        </Container>
+      </Box>
+    </ThemeProvider>
+  );
+};
 
 export default Login;

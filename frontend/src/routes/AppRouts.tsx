@@ -8,7 +8,7 @@ import ForgotPassword from "../pages/forgotPassword/ForgetPasswrod.tsx";
 import Logging from "../components/logging/Logging.tsx";
 
 const routes = [
-  { path: "/", component: <Dashboard />, protected: true },
+  { path: "/", component: <Dashboard />, protected: false },
   { path: "/login", component: <Login />, protected: false },
   { path: "/register", component: <Register />, protected: false },
   { path: "/activate/:email", component: <VerifyAccount />, protected: false },

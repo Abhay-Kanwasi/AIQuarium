@@ -1,252 +1,436 @@
-import { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import Snackbar from '@mui/material/Snackbar';
-import MuiAlert from '@mui/material/Alert';
-import { Box, Grid, TextField, InputAdornment, Button, Link, Card, CardContent, Typography } from '@mui/material';
-import { AccountCircle as AccountCircleIcon, Email as EmailIcon, Lock as LockIcon } from '@mui/icons-material';
+import {
+  Box,
+  TextField,
+  Button,
+  Link,
+  InputAdornment,
+  Card,
+  CardContent,
+  Typography,
+  Fade,
+  ThemeProvider,
+  Container,
+  CssBaseline,
+  useMediaQuery,
+  Snackbar,
+  Alert
+} from '@mui/material';
+
+import {
+  Email as EmailIcon,
+  Lock as LockIcon,
+  AutoAwesome,
+  AccountCircle as AccountCircleIcon
+} from '@mui/icons-material';
+
 import { getBaseURL } from '../../helpers/axios';
 import { CARD_BUTTON } from '../../constants/CardMessages';
+import { createAppTheme } from '../../themes/CustomTheme';
+import HeaderBar from '../../components/Header';
 
-const Register = () => {
-    const navigate = useNavigate();
-    const [open, setOpen] = useState(false);
-    const [errors, setErrors] = useState([]);
-    const [formData, setFormData] = useState({
-        tenant_name: '',
-        email: '',
-        password1: '',
-        password2: ''
-    });
+// Define theme options type
+type ThemeMode = 'light' | 'dark';
 
-    const handleSnackbarClose = () => {
-        setOpen(false);
-        navigate(`/activate/${formData.email}`);
-    };
+const Register: React.FC = () => {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [showErrors, setShowErrors] = useState(false);
+  const [formData, setFormData] = useState({
+    tenant_name: '',
+    email: '',
+    password1: '',
+    password2: ''
+  });
 
-    const handleChange = (e: { target: { name: any; value: any; }; }) => {
-        const { name, value } = e.target;
-        setFormData({
-            ...formData,
-            [name]: value
-        });
-    };
+  // Detect system preference for dark mode
+  const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
+  const [mode, setMode] = useState<ThemeMode>(prefersDarkMode ? 'dark' : 'light');
+  const theme = useMemo(() => createAppTheme(mode), [mode]);
 
-    const handleLogin = () => {
-        navigate("/login")
+  // Toggle theme
+  const toggleTheme = () => {
+    setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
+  };
+
+  // Update error visibility with animation
+  useEffect(() => {
+    if (errors.length > 0) {
+      setShowErrors(true);
     }
+  }, [errors]);
 
-    const handleSubmit = (e: { preventDefault: () => void; }) => {
-        e.preventDefault();
-        const data = {
-            tenant_name: formData.tenant_name,
-            email: formData.email,
-            password1: formData.password1,
-            password2: formData.password2
-        };
+  const handleSnackbarClose = () => {
+    setOpen(false);
+    navigate(`/activate/${formData.email}`);
+  };
 
-        axios
-          .post(`${getBaseURL()}/api/register/`, data)
-          .then((res) => {
-            if(res.data.success){
-                setOpen(true);
-            }
-            console.log(res.data.success)
-            localStorage.setItem("auth", JSON.stringify({
-                access: res.data.access,
-                refresh: res.data.refresh,
-                user: res.data.user,
-            }));
-          })
-          .catch((err) => {
-            if (err.message) {
-                const errors = err.response.data.error;
-                if (Array.isArray(errors)) {
-                    setErrors(errors);
-                } else {
-                    setErrors([errors]);
-                }    
-            }
-          });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData({
+      ...formData,
+      [name]: value
+    });
+  };
+
+  const handleLogin = () => {
+    navigate("/login");
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const data = {
+      tenant_name: formData.tenant_name,
+      email: formData.email,
+      password1: formData.password1,
+      password2: formData.password2
     };
 
-    return (
-        <Box 
-            sx={{ 
-                display: 'flex', 
-                justifyContent: 'center', 
-                alignItems: 'center', 
-                height: '95vh' 
-            }}
+    axios
+      .post(`${getBaseURL()}/api/register/`, data)
+      .then((res) => {
+        if (res.data.success) {
+          setOpen(true);
+        }
+        localStorage.setItem("auth", JSON.stringify({
+          access: res.data.access,
+          refresh: res.data.refresh,
+          user: res.data.user,
+        }));
+      })
+      .catch((err) => {
+        if (err.message) {
+          const responseErrors = err.response?.data?.error;
+          if (Array.isArray(responseErrors)) {
+            setErrors(responseErrors);
+          } else if (typeof responseErrors === 'string') {
+            setErrors([responseErrors]);
+          } else {
+            setErrors(['An unexpected error occurred']);
+          }
+        }
+      });
+  };
+
+  const handleBackToHome = () => {
+    navigate("/");
+  };
+
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Box
+        sx={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          backgroundColor: theme.palette.background.default,
+          backgroundImage: mode === 'light'
+            ? 'radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.1), rgba(255, 255, 255, 0) 70%)'
+            : 'radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.05), rgba(15, 23, 42, 0) 70%)',
+        }}
+      >
+        {/* Header */}
+        <HeaderBar
+            mode={mode}
+            toggleTheme={toggleTheme}
+            handleBackToHome={handleBackToHome}
+        />
+
+        {/* Main Content */}
+        <Container
+          component="main"
+          maxWidth="sm"
+          sx={{
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            py: 4
+          }}
         >
-            <Grid 
-                container 
-                spacing={2} 
-                sx={{ 
-                    display: 'flex', 
-                    justifyContent: 'center' 
-                }}
+          <Fade in={true} timeout={800}>
+            <Card
+              elevation={4}
+              sx={{
+                width: '100%',
+                p: 3,
+                borderRadius: 4,
+                transition: 'transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out',
+                '&:hover': {
+                  transform: 'translateY(-8px)',
+                  boxShadow: theme.shadows[10],
+                }
+              }}
             >
-                <Grid item lg={3} md={6} xs={8}>
-                    <Card >
-                        <CardContent>
-                            <Box 
-                                sx={{ 
-                                    display: 'flex', 
-                                    justifyContent: 'center', 
-                                    marginBottom: '1rem', 
-                                }}
-                            >
-                                <Box 
-                                    sx={{ 
-                                        backgroundColor: 'rgba(65, 147, 169, 0.4)', 
-                                        padding: '0.5rem', 
-                                        borderRadius: '50%' 
-                                    }}
-                                >
-                                    <img 
-                                        width="60" 
-                                        height="60" 
-                                        src="https://img.icons8.com/?size=100&id=aOMbf5k97bfk&format=png&color=000000" 
-                                        alt="user" 
-                                    />
-                                </Box>
-                            </Box>
-                            <form onSubmit={handleSubmit}>
-                                <Box sx={{ marginBottom: '1rem' }}>
-                                    <TextField
-                                        label="Tenant Name"
-                                        variant="outlined"
-                                        fullWidth
-                                        InputProps={{
-                                            startAdornment: (
-                                                <InputAdornment position="start">
-                                                    <AccountCircleIcon />
-                                                </InputAdornment>
-                                            ),
-                                        }}
-                                        name="tenant_name"
-                                        value={formData.tenant_name}
-                                        onChange={handleChange}
-                                    />
-                                </Box>
-                                <Box sx={{ marginBottom: '1rem' }}>
-                                    <TextField
-                                        label="Email"
-                                        variant="outlined"
-                                        fullWidth
-                                        InputProps={{
-                                            startAdornment: (
-                                                <InputAdornment position="start">
-                                                    <EmailIcon />
-                                                </InputAdornment>
-                                            ),
-                                        }}
-                                        name="email"
-                                        value={formData.email}
-                                        onChange={handleChange}
-                                    />
-                                </Box>
-                                <Box sx={{ marginBottom: '1rem' }}>
-                                    <TextField
-                                        label="Password"
-                                        type="password"
-                                        variant="outlined"
-                                        fullWidth
-                                        InputProps={{
-                                            startAdornment: (
-                                                <InputAdornment position="start">
-                                                    <LockIcon />
-                                                </InputAdornment>
-                                            ),
-                                        }}
-                                        name="password1"
-                                        value={formData.password1}
-                                        onChange={handleChange}
-                                    />
-                                </Box>
-                                <Box sx={{ marginBottom: '1rem' }}>
-                                    <TextField
-                                        label="Confirm Password"
-                                        type="password"
-                                        variant="outlined"
-                                        fullWidth
-                                        InputProps={{
-                                            startAdornment: (
-                                                <InputAdornment position="start">
-                                                    <LockIcon />
-                                                </InputAdornment>
-                                            ),
-                                        }}
-                                        name="password2"
-                                        value={formData.password2}
-                                        onChange={handleChange}
-                                    />
-                                </Box>
-                                
-                                <Box 
-                                    sx={{ 
-                                        display: 'flex', 
-                                        justifyContent: 'center', 
-                                        marginBottom: '1rem' 
-                                    }}
-                                >
-                                    <Button 
-                                        type="submit" 
-                                        variant='contained' 
-                                        sx={{ 
-                                            backgroundColor:'#4465B7',
-                                            width: '80%', 
-                                            '&:hover': {
-                                                backgroundColor: '#0E4491',
-                                                color: 'white',
-                                            } 
-                                        }}
-                                    >
-                                        {CARD_BUTTON.REGISTER}
-                                    </Button>
-                                </Box>
-                                <Box sx={{ textAlign: 'center' }}>
-                                    <Typography variant="body2">
-                                        Already have an account?{' '}
-                                        <Link 
-                                            onClick={handleLogin} 
-                                            sx={{ 
-                                                textDecoration: 'none', 
-                                                cursor: 'pointer' 
-                                            }}
-                                        >
-                                            Login
-                                        </Link>
-                                    </Typography>
-                                </Box>
-                            </form>
-                            {errors.length > 0 && (
-                                <Box sx={{ textAlign: 'center', marginTop: '1rem' }}>
-                                    <ul style={{ listStyleType: 'none', padding: 0 }}>
-                                        {errors.map((errorMessage, index) => (
-                                            <li key={index} style={{ color: 'red', fontStyle: 'italic' }}>
-                                                {errorMessage}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </Box>
-                            )}
-                        </CardContent>
-                    </Card>
-                    <Snackbar
-                        open={open}
-                        autoHideDuration={6000} 
-                        onClose={handleSnackbarClose}
-                        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+              <CardContent>
+                <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      width: 80,
+                      height: 80,
+                      borderRadius: '50%',
+                      backgroundColor: mode === 'light'
+                        ? 'rgba(37, 99, 235, 0.1)'
+                        : 'rgba(96, 165, 250, 0.1)',
+                    }}
+                  >
+                    <AutoAwesome sx={{ fontSize: 40, color: mode === 'light' ? '#2563eb' : '#60a5fa' }} />
+                  </Box>
+                </Box>
+
+                <Typography
+                  variant="h4"
+                  align="center"
+                  fontWeight={700}
+                  sx={{
+                    mb: 1,
+                    background: mode === 'light'
+                      ? 'linear-gradient(90deg, #2563eb 0%, #10b981 100%)'
+                      : 'linear-gradient(90deg, #60a5fa 0%, #34d399 100%)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                  }}
+                >
+                  Create Account
+                </Typography>
+
+                <Typography
+                  variant="body1"
+                  color="text.secondary"
+                  align="center"
+                  sx={{ mb: 4 }}
+                >
+                  Sign up to start using our AI tools and workspace
+                </Typography>
+
+                <form onSubmit={handleSubmit}>
+                  <TextField
+                    fullWidth
+                    label="Tenant Name"
+                    required
+                    variant="outlined"
+                    margin="normal"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <AccountCircleIcon color="primary" />
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        borderRadius: 2,
+                      }
+                    }}
+                    name="tenant_name"
+                    value={formData.tenant_name}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        fontWeight: 500,
+                      },
+                      '& .MuiInputBase-input': {
+                        fontWeight: 500,
+                      }
+                    }}
+                  />
+
+                  <TextField
+                    fullWidth
+                    label="Email"
+                    required
+                    variant="outlined"
+                    margin="normal"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <EmailIcon color="primary" />
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        borderRadius: 2,
+                      }
+                    }}
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        fontWeight: 500,
+                      },
+                      '& .MuiInputBase-input': {
+                        fontWeight: 500,
+                      }
+                    }}
+                  />
+
+                  <TextField
+                    fullWidth
+                    label="Password"
+                    type="password"
+                    required
+                    variant="outlined"
+                    margin="normal"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LockIcon color="primary" />
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        borderRadius: 2,
+                      }
+                    }}
+                    name="password1"
+                    value={formData.password1}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        fontWeight: 500,
+                      },
+                      '& .MuiInputBase-input': {
+                        fontWeight: 500,
+                      }
+                    }}
+                  />
+
+                  <TextField
+                    fullWidth
+                    label="Confirm Password"
+                    type="password"
+                    required
+                    variant="outlined"
+                    margin="normal"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LockIcon color="primary" />
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        borderRadius: 2,
+                      }
+                    }}
+                    name="password2"
+                    value={formData.password2}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        fontWeight: 500,
+                      },
+                      '& .MuiInputBase-input': {
+                        fontWeight: 500,
+                      }
+                    }}
+                  />
+
+                  {errors.length > 0 && (
+                    <Fade in={showErrors} timeout={500} unmountOnExit>
+                      <Box 
+                        sx={{
+                          mt: 2,
+                          mb: 2,
+                          padding: 2,
+                          borderRadius: 2,
+                          backgroundColor: mode === 'light' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.2)',
+                        }}
+                      >
+                        {errors.map((errorMessage, index) => (
+                          <Typography
+                            key={index}
+                            variant="body2"
+                            color="error"
+                            align="center"
+                            sx={{ fontWeight: 600 }}
+                          >
+                            {errorMessage}
+                          </Typography>
+                        ))}
+                      </Box>
+                    </Fade>
+                  )}
+
+                  <Box sx={{ textAlign: 'center', mt: 3 }}>
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      color="primary"
+                      fullWidth
+                      size="large"
+                      sx={{
+                        py: 1.5,
+                        fontSize: '1.1rem',
+                        fontWeight: 600,
+                        '&:hover': {
+                          transform: 'translateY(-2px)',
+                          boxShadow: theme.shadows[8],
+                        },
+                        transition: 'all 0.2s ease-in-out'
+                      }}
                     >
-                        <MuiAlert onClose={handleSnackbarClose} severity="success" sx={{ width: '100%' }}>
-                            Registration Successful
-                        </MuiAlert>
-                    </Snackbar>
-                </Grid>
-            </Grid>
-        </Box>
-    );
+                      {CARD_BUTTON.REGISTER}
+                    </Button>
+                  </Box>
+                </form>
+
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    mt: 3
+                  }}
+                >
+                  <Typography variant="body2" color="text.secondary">
+                    Already have an account?{' '}
+                    <Link
+                      onClick={handleLogin}
+                      sx={{
+                        cursor: 'pointer',
+                        color: theme.palette.primary.main,
+                        fontWeight: 600,
+                        textDecoration: 'none',
+                        '&:hover': {
+                          textDecoration: 'underline'
+                        }
+                      }}
+                    >
+                      Sign in
+                    </Link>
+                  </Typography>
+                </Box>
+
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  align="center"
+                  sx={{ mt: 4 }}
+                >
+                  By signing up, you agree to our Terms of Service and Privacy Policy
+                </Typography>
+              </CardContent>
+            </Card>
+          </Fade>
+        </Container>
+      </Box>
+
+      <Snackbar
+        open={open}
+        autoHideDuration={6000}
+        onClose={handleSnackbarClose}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        <Alert onClose={handleSnackbarClose} severity="success" sx={{ width: '100%' }}>
+          Registration Successful
+        </Alert>
+      </Snackbar>
+    </ThemeProvider>
+  );
 };
+
 export default Register;
