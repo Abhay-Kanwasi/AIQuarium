@@ -63,11 +63,6 @@ const Register: React.FC = () => {
     }
   }, [errors]);
 
-  const handleSnackbarClose = () => {
-    setOpen(false);
-    navigate(`/activate/${formData.email}`);
-  };
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData({
@@ -90,7 +85,7 @@ const Register: React.FC = () => {
     };
 
     axios
-      .post(`${getBaseURL()}/api/register/`, data)
+      .post(`${getBaseURL()}/account/api/register/`, data)
       .then((res) => {
         if (res.data.success) {
           setOpen(true);
@@ -422,10 +417,10 @@ const Register: React.FC = () => {
       <Snackbar
         open={open}
         autoHideDuration={6000}
-        onClose={handleSnackbarClose}
+        onClose={handleLogin}
         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
       >
-        <Alert onClose={handleSnackbarClose} severity="success" sx={{ width: '100%' }}>
+        <Alert onClose={handleLogin} severity="success" sx={{ width: '100%' }}>
           Registration Successful
         </Alert>
       </Snackbar>

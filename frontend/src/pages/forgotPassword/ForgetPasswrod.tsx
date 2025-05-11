@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from "react-router-dom";
-import axios from 'axios';
 import {
   Box,
   TextField,
@@ -19,11 +18,11 @@ import {
 } from '@mui/material';
 
 import {
-  Email as EmailIcon,
+  Key as PasswordIcon,
   AutoAwesome
 } from '@mui/icons-material';
 
-import { getBaseURL } from '../../helpers/axios';
+import axiosService, { getBaseURL } from '../../helpers/axios';
 
 import { createAppTheme } from '../../themes/CustomTheme';
 import { CARD_HEADING, CARD_SUBHEADING } from '../../constants/CardMessages';
@@ -34,10 +33,13 @@ type ThemeMode = 'light' | 'dark';
 
 const ForgotPassword: React.FC = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showStatus, setShowStatus] = useState(false);
+
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('');
 
   // Detect system preference for dark mode
   const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
@@ -59,14 +61,17 @@ const ForgotPassword: React.FC = () => {
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const data = {
-      email: email
+      current_password: currentPassword,
+      new_password: newPassword,
+      confirm_password: confirmPassword
     };
     
-    axios
-      .post(`${getBaseURL()}/api/forgotPassword/`, data)
+    axiosService
+      .post(`${getBaseURL()}/account/api/forget_password/`, data)
       .then(() => {
         setSuccess('Email sent successfully! Please check your inbox for password reset instructions.');
         setError('');
+        handleBackToHome()
       })
       .catch((err) => {
         if (err.response) {
@@ -177,22 +182,79 @@ const ForgotPassword: React.FC = () => {
                 <form onSubmit={handleSubmit}>
                   <TextField
                     fullWidth
-                    label="Email"
+                    label="Current Password"
                     required
+                    type="password"
                     variant="outlined"
                     margin="normal"
                     InputProps={{
                       startAdornment: (
                         <InputAdornment position="start">
-                          <EmailIcon color="primary" />
+                          <PasswordIcon color="primary" />
                         </InputAdornment>
                       ),
                       sx: {
                         borderRadius: 2,
                       }
                     }}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        fontWeight: 500,
+                      },
+                      '& .MuiInputBase-input': {
+                        fontWeight: 500,
+                      }
+                    }}
+                  />
+                  <TextField
+                    fullWidth
+                    label="New Password"
+                    required
+                    type="password"
+                    variant="outlined"
+                    margin="normal"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PasswordIcon color="primary" />
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        borderRadius: 2,
+                      }
+                    }}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        fontWeight: 500,
+                      },
+                      '& .MuiInputBase-input': {
+                        fontWeight: 500,
+                      }
+                    }}
+                  />
+                  <TextField
+                    fullWidth
+                    label="Confirm Password"
+                    required
+                    type="password"
+                    variant="outlined"
+                    margin="normal"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PasswordIcon color="primary" />
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        borderRadius: 2,
+                      }
+                    }}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
                     sx={{
                       '& .MuiInputLabel-root': {
                         fontWeight: 500,

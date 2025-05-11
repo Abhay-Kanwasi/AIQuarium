@@ -64,7 +64,7 @@ const Login: React.FC = () => {
     };
     
     axios
-      .post(`${getBaseURL()}/api/login/`, data)
+      .post(`${getBaseURL()}/account/api/login/`, data)
       .then((res) => {
         localStorage.setItem("auth", JSON.stringify({
           access: res.data.access,

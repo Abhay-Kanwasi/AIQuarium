@@ -1,0 +1,64 @@
+INFO 668 2025-05-11 16:06:37,831  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:06:37,831  autoreload Watching for file changes with StatReloader 
+INFO 212 2025-05-11 16:07:48,617  basehttp "OPTIONS /account/api/login/ HTTP/1.1" 200 0 
+INFO 212 2025-05-11 16:07:48,617  basehttp "OPTIONS /account/api/login/ HTTP/1.1" 200 0 
+INFO 212 2025-05-11 16:07:49,663  basehttp "POST /account/api/login/ HTTP/1.1" 200 781 
+INFO 212 2025-05-11 16:07:49,663  basehttp "POST /account/api/login/ HTTP/1.1" 200 781 
+INFO 212 2025-05-11 16:08:00,556  basehttp "OPTIONS /account/api/forget_password/ HTTP/1.1" 200 0 
+INFO 212 2025-05-11 16:08:00,556  basehttp "OPTIONS /account/api/forget_password/ HTTP/1.1" 200 0 
+WARNING 241 2025-05-11 16:08:00,964  log Bad Request: /account/api/forget_password/ 
+WARNING 241 2025-05-11 16:08:00,964  log Bad Request: /account/api/forget_password/ 
+WARNING 212 2025-05-11 16:08:00,965  basehttp "POST /account/api/forget_password/ HTTP/1.1" 400 42 
+WARNING 212 2025-05-11 16:08:00,965  basehttp "POST /account/api/forget_password/ HTTP/1.1" 400 42 
+INFO 266 2025-05-11 16:08:16,040  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 266 2025-05-11 16:08:16,040  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 668 2025-05-11 16:08:16,622  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:08:16,622  autoreload Watching for file changes with StatReloader 
+INFO 212 2025-05-11 16:08:19,885  basehttp "POST /account/api/login/ HTTP/1.1" 200 781 
+INFO 212 2025-05-11 16:08:19,885  basehttp "POST /account/api/login/ HTTP/1.1" 200 781 
+INFO 266 2025-05-11 16:08:25,406  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 266 2025-05-11 16:08:25,406  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 668 2025-05-11 16:08:25,888  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:08:25,888  autoreload Watching for file changes with StatReloader 
+INFO 266 2025-05-11 16:08:54,203  autoreload /home/abhay/AIQuarium/backend/account/models.py changed, reloading. 
+INFO 266 2025-05-11 16:08:54,203  autoreload /home/abhay/AIQuarium/backend/account/models.py changed, reloading. 
+INFO 668 2025-05-11 16:08:54,643  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:08:54,643  autoreload Watching for file changes with StatReloader 
+INFO 266 2025-05-11 16:08:58,025  autoreload /home/abhay/AIQuarium/backend/account/models.py changed, reloading. 
+INFO 266 2025-05-11 16:08:58,025  autoreload /home/abhay/AIQuarium/backend/account/models.py changed, reloading. 
+INFO 668 2025-05-11 16:08:58,503  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:08:58,503  autoreload Watching for file changes with StatReloader 
+INFO 266 2025-05-11 16:09:05,060  autoreload /home/abhay/AIQuarium/backend/account/models.py changed, reloading. 
+INFO 266 2025-05-11 16:09:05,060  autoreload /home/abhay/AIQuarium/backend/account/models.py changed, reloading. 
+INFO 668 2025-05-11 16:09:05,541  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:09:05,541  autoreload Watching for file changes with StatReloader 
+INFO 266 2025-05-11 16:09:56,673  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 266 2025-05-11 16:09:56,673  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 668 2025-05-11 16:09:57,210  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:09:57,210  autoreload Watching for file changes with StatReloader 
+INFO 266 2025-05-11 16:10:36,879  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 266 2025-05-11 16:10:36,879  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 668 2025-05-11 16:10:37,369  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:10:37,369  autoreload Watching for file changes with StatReloader 
+INFO 266 2025-05-11 16:10:40,775  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 266 2025-05-11 16:10:40,775  autoreload /home/abhay/AIQuarium/backend/aiquarium/settings.py changed, reloading. 
+INFO 668 2025-05-11 16:10:41,339  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:10:41,339  autoreload Watching for file changes with StatReloader 
+INFO 212 2025-05-11 16:11:14,613  basehttp "POST /account/api/forget_password/ HTTP/1.1" 200 44 
+INFO 212 2025-05-11 16:11:14,613  basehttp "POST /account/api/forget_password/ HTTP/1.1" 200 44 
+INFO 266 2025-05-11 16:16:31,312  autoreload /home/abhay/AIQuarium/backend/account/views/userViews.py changed, reloading. 
+INFO 266 2025-05-11 16:16:31,312  autoreload /home/abhay/AIQuarium/backend/account/views/userViews.py changed, reloading. 
+INFO 668 2025-05-11 16:16:31,792  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:16:31,792  autoreload Watching for file changes with StatReloader 
+INFO 266 2025-05-11 16:19:10,845  autoreload /home/abhay/AIQuarium/backend/account/views/userViews.py changed, reloading. 
+INFO 266 2025-05-11 16:19:10,845  autoreload /home/abhay/AIQuarium/backend/account/views/userViews.py changed, reloading. 
+INFO 668 2025-05-11 16:19:11,324  autoreload Watching for file changes with StatReloader 
+INFO 668 2025-05-11 16:19:11,324  autoreload Watching for file changes with StatReloader 
+INFO 212 2025-05-11 16:19:33,671  basehttp "POST /account/api/login/ HTTP/1.1" 200 781 
+INFO 212 2025-05-11 16:19:33,671  basehttp "POST /account/api/login/ HTTP/1.1" 200 781 
+INFO 212 2025-05-11 16:20:02,005  basehttp "OPTIONS /account/api/register/ HTTP/1.1" 200 0 
+INFO 212 2025-05-11 16:20:02,005  basehttp "OPTIONS /account/api/register/ HTTP/1.1" 200 0 
+INFO 212 2025-05-11 16:20:02,506  basehttp "POST /account/api/register/ HTTP/1.1" 201 83 
+INFO 212 2025-05-11 16:20:02,506  basehttp "POST /account/api/register/ HTTP/1.1" 201 83 
+INFO 212 2025-05-11 16:22:37,271  basehttp "POST /account/api/login/ HTTP/1.1" 200 774 
+INFO 212 2025-05-11 16:22:37,271  basehttp "POST /account/api/login/ HTTP/1.1" 200 774 

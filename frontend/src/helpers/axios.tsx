@@ -31,7 +31,7 @@ const refreshAuthLogic = async (failedRequest) => {
 
     const data = JSON.stringify({ refresh: refresh });
     return axios
-        .post("/api/token/refresh/", data, {
+        .post("/account/api/token/refresh/", data, {
             baseURL: getBaseURL(),
             headers: {
                 "Content-Type": "application/json",
