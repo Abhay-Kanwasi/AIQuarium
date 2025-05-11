@@ -111,7 +111,7 @@ const Register: React.FC = () => {
   };
 
   const handleBackToHome = () => {
-    navigate("/");
+    navigate("/dashboard");
   };
 
   return (

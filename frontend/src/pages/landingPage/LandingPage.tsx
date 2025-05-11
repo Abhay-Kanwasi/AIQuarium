@@ -61,7 +61,7 @@ interface TestimonialProps {
   index: number;
 }
 
-const Dashboard: React.FC = () => {
+const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
   const [mode, setMode] = useState<ThemeMode>(prefersDarkMode ? 'dark' : 'light');
@@ -84,7 +84,7 @@ const Dashboard: React.FC = () => {
   };
 
   const handleSignIn = () => {
-        navigate("/login")
+    navigate("/login")
   }
 
   // Tools data
@@ -632,4 +632,4 @@ const Dashboard: React.FC = () => {
   );
 };
 
-export default Dashboard;
+export default LandingPage;

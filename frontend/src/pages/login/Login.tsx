@@ -71,17 +71,10 @@ const Login: React.FC = () => {
           refresh: res.data.refresh,
           user: res.data.user,
         }));
-        navigate("/");
+        navigate("/dashboard");
       })
       .catch((err) => {
         if (err.message) {
-          if(err.response?.data?.active_status === 'inactive') {
-            if(err.response.data.otp) {
-              navigate(`/activate/${email}`);
-            } else {
-              setError('Invalid credentials!');
-            }
-          }
           setError(err.request?.response || 'Invalid credentials!');
         }
       });
@@ -96,7 +89,7 @@ const Login: React.FC = () => {
   };
 
   const handleBackToHome = () => {
-    navigate("/");
+    navigate("/dashboard");
   };
 
   return (
