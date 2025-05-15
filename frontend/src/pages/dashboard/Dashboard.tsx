@@ -24,10 +24,11 @@ import {
   DialogActions,
   InputAdornment
 } from "@mui/material";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import HeaderBar from "../../components/header/Header";
 import { createAppTheme } from "../../themes/CustomTheme";
 import { useNavigate } from "react-router-dom";
+import axiosService, { getBaseURL } from "../../helpers/axios";
 
 type ThemeMode = 'light' | 'dark';
 
@@ -54,98 +55,23 @@ const LandingPage: React.FC = () => {
   const [filterDialogOpen, setFilterDialogOpen] = useState<boolean>(false);
   const [toolInfoDialogOpen, setToolInfoDialogOpen] = useState<boolean>(false);
   const [selectedTool, setSelectedTool] = useState<AITool | null>(null);
+  const [aiTools, setAiTools] = useState<AITool[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string|null>(null);
 
-  // Sample AI tools data
-  const [aiTools, setAiTools] = useState<AITool[]>([
-    {
-      id: '1',
-      name: 'ChatGPT',
-      description: 'Advanced AI chatbot that can understand and generate human-like text based on prompts.',
-      categories: ['chat', 'text'],
-      rating: 4.8,
-      imageUrl: '/api/placeholder/120/120',
-      link: 'https://chat.openai.com',
-      features: ['Natural language processing', 'Context retention', 'Multilingual support'],
-      isFavorite: false
-    },
-    {
-      id: '2',
-      name: 'DALL-E',
-      description: 'AI system that creates realistic images and art from natural language descriptions.',
-      categories: ['image'],
-      rating: 4.7,
-      imageUrl: '/api/placeholder/120/120',
-      link: 'https://openai.com/dall-e',
-      features: ['Image generation', 'Text-to-image', 'Creative design'],
-      isFavorite: false
-    },
-    {
-      id: '3',
-      name: 'GitHub Copilot',
-      description: 'AI pair programmer that suggests code completions based on context.',
-      categories: ['code'],
-      rating: 4.6,
-      imageUrl: '/api/placeholder/120/120',
-      link: 'https://github.com/features/copilot',
-      features: ['Code completion', 'Programming assistance', 'Multiple languages support'],
-      isFavorite: false
-    },
-    {
-      id: '4',
-      name: 'Midjourney',
-      description: 'AI art generator that creates images from textual descriptions.',
-      categories: ['image'],
-      rating: 4.5,
-      imageUrl: '/api/placeholder/120/120',
-      link: 'https://www.midjourney.com',
-      features: ['AI art creation', 'Style customization', 'High resolution outputs'],
-      isFavorite: false
-    },
-    {
-      id: '5',
-      name: 'Jasper',
-      description: 'AI content writer that helps create marketing copy, blogs, and more.',
-      categories: ['text'],
-      rating: 4.3,
-      imageUrl: '/api/placeholder/120/120',
-      link: 'https://www.jasper.ai',
-      features: ['Content generation', 'Marketing copy', 'Multiple templates'],
-      isFavorite: false
-    },
-    {
-      id: '6',
-      name: 'Claude',
-      description: 'Conversational AI assistant built for helpful, harmless, and honest interactions.',
-      categories: ['chat', 'text'],
-      rating: 4.9,
-      imageUrl: '/api/placeholder/120/120',
-      link: 'https://claude.ai',
-      features: ['Natural conversations', 'Content summarization', 'Knowledge access'],
-      isFavorite: false
-    },
-    {
-      id: '7',
-      name: 'Stable Diffusion',
-      description: 'Open-source image generation model that creates detailed images from text descriptions.',
-      categories: ['image'],
-      rating: 4.4,
-      imageUrl: '/api/placeholder/120/120',
-      link: 'https://stability.ai',
-      features: ['Text-to-image', 'Open source', 'Customizable'],
-      isFavorite: false
-    },
-    {
-      id: '8',
-      name: 'Whisper',
-      description: 'Automatic speech recognition system that can transcribe and translate audio.',
-      categories: ['audio'],
-      rating: 4.2,
-      imageUrl: '/api/placeholder/120/120',
-      link: 'https://openai.com/research/whisper',
-      features: ['Speech recognition', 'Multiple languages', 'Transcription'],
-      isFavorite: false
-    }
-  ]);
+  useEffect(() => {
+    axiosService
+      .get<AITool[]>(`${getBaseURL()}/ai/models/`)
+      .then(resp => {
+        setAiTools(resp.data);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error(err);
+        setError('Failed to load AI tools.');
+        setLoading(false);
+      });
+  }, []);
 
   const toggleTheme = () => {
     setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));

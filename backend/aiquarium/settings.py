@@ -13,21 +13,22 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 from datetime import timedelta
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
+load_dotenv(BASE_DIR / '.env') 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-%9!_5qajk)#$c^=%4^%^1@43re!znr+es&2_u*99l9p%3%6@+a'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-%9!_5qajk)#$c^=%4^%^1@43re!znr+es&2_u*99l9p%3%6@+a')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = ['0.0.0.0', 'localhost']
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
 
 # Application definition
 
@@ -42,6 +43,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
     'account',
+    'ai_modules'
 ]
 
 MIDDLEWARE = [
@@ -223,3 +225,6 @@ AUTH_USER_MODEL = 'account.CustomUser'
 # Media files
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'uploads')
+
+HUGGINGFACE_API_TOKEN = os.getenv('HUGGINGFACE_API_TOKEN')
+HUGGINGFACE_INFERENCE_URL = os.getenv('HUGGINGFACE_INFERENCE_URL')
