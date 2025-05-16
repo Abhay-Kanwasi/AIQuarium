@@ -38,7 +38,7 @@ interface AITool {
   description: string;
   categories: string[];
   rating: number;
-  imageUrl: string;
+  image_url: string;
   link: string;
   features: string[];
   isFavorite: boolean;
@@ -56,20 +56,20 @@ const LandingPage: React.FC = () => {
   const [toolInfoDialogOpen, setToolInfoDialogOpen] = useState<boolean>(false);
   const [selectedTool, setSelectedTool] = useState<AITool | null>(null);
   const [aiTools, setAiTools] = useState<AITool[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string|null>(null);
+  // const [loading, setLoading] = useState<boolean>(true);
+  // const [error, setError] = useState<string|null>(null);
 
   useEffect(() => {
     axiosService
       .get<AITool[]>(`${getBaseURL()}/ai/models/`)
       .then(resp => {
         setAiTools(resp.data);
-        setLoading(false);
+        // setLoading(false)
       })
       .catch(err => {
         console.error(err);
-        setError('Failed to load AI tools.');
-        setLoading(false);
+        // setError('Failed to load AI tools.');
+        // setLoading(false);
       });
   }, []);
 
@@ -294,7 +294,7 @@ const LandingPage: React.FC = () => {
                           objectFit: 'contain',
                           borderRadius: 1
                         }}
-                        image={tool.imageUrl}
+                        src={tool.image_url}
                         alt={tool.name}
                       />
                       <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -482,7 +482,7 @@ const LandingPage: React.FC = () => {
                     borderRadius: 1,
                     mr: 2
                   }}
-                  image={selectedTool.imageUrl}
+                  image={selectedTool.image_url}
                   alt={selectedTool.name}
                 />
                 <Box>
