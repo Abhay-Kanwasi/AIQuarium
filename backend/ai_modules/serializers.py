@@ -8,3 +8,8 @@ class AIModelSerializer(serializers.ModelSerializer):
             'id', 'name', 'description', 'categories', 'rating',
             'image_url', 'link', 'features', 'is_favorite'
         ]
+
+class BlogRequestSerializer(serializers.Serializer):
+    topic = serializers.CharField()
+    tone = serializers.CharField(required=False, default="formal")
+    apiProvider = serializers.CharField()

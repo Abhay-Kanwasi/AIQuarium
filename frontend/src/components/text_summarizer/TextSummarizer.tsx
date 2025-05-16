@@ -15,6 +15,10 @@ const TextSummarizer: React.FC = () => {
     const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
     const [mode, setMode] = useState<ThemeMode>(prefersDarkMode ? 'dark' : 'light');
     const theme = useMemo(() => createAppTheme(mode), [mode]);
+    
+    const [inputText, setInputText] = useState<string>('');
+    const [summary, setSummary] = useState<string>('');
+    const [loading, setLoading] = useState<boolean>(false);
 
     const toggleTheme = () => {
         setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
@@ -24,9 +28,6 @@ const TextSummarizer: React.FC = () => {
         navigate("/dashboard");
     };
 
-    const [inputText, setInputText] = useState<string>('');
-    const [summary, setSummary] = useState<string>('');
-    const [loading, setLoading] = useState<boolean>(false);
 
     const handleSubmit = async (e: MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
