@@ -7,9 +7,9 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ../backend:/app  # Mount the full backend for hot-reload support
+      - ../backend:/app
     env_file:
-      - ../.env
+      - .env
     environment:
       - SQL_ENGINE=django.db.backends.postgresql
       - SQL_DATABASE=${DB_NAME}
@@ -19,15 +19,11 @@ services:
       - SQL_PORT=5432
     depends_on:
       db:
-        condition: service_healthy
+        condition: service_healthy  
     networks:
       - aiquarium-network
     restart: unless-stopped
-    command: sh -c "
-      echo 'Applying migrations...' &&
-      python manage.py migrate --noinput &&
-      echo 'Starting server...' &&
-      python manage.py runserver 0.0.0.0:8000"
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
 
   frontend:
     build:
@@ -37,7 +33,7 @@ services:
     ports:
       - "5173:5173"
     volumes:
-      - ../frontend:/app  # Mount frontend code for live reload
+      - ../frontend:/app  
     working_dir: /app
     env_file:
       - ../.env
@@ -47,7 +43,7 @@ services:
     command: npm run dev
 
   db:
-    image: postgres:14
+    image: postgres:16
     environment:
       POSTGRES_DB: aiquarium
       POSTGRES_USER: aiquarium
@@ -57,6 +53,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:  
+      - aiquarium-network
+    volumes:
+      - pgdata:/var/lib/postgresql/data
 
 volumes:
   pgdata:
