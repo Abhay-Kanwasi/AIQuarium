@@ -1,8 +1,7 @@
 from django.urls import path
 
 from ai_modules.views.function_based_views import text_summarizer
-from ai_modules.views.class_based_views import AIModelDetailView, AIModelListCreateView, BlogGeneratorView
-
+from ai_modules.views.class_based_views import AIModelDetailView, AIModelListCreateView, BlogGeneratorView, GroqPoweredChatView, GroqPoweredModelListView
 
 urlpatterns = [
     # function based urls
@@ -12,5 +11,8 @@ urlpatterns = [
     path('models/', AIModelListCreateView.as_view(), name='ai-model-list'),
     path('models/<int:pk>/', AIModelDetailView.as_view(), name='ai-model-detail'),
     
-    path('blog_generator/', BlogGeneratorView.as_view(), name='ai-blog-generator')
+    path('blog_generator/', BlogGeneratorView.as_view(), name='ai-blog-generator'),
+    
+    path('groq_powered_chat/', GroqPoweredChatView.as_view(), name='ai-groq-powered-chat'),
+    path('groq_powered_models/', GroqPoweredModelListView.as_view(), name='ai-groq-powered-model-list')
 ]
