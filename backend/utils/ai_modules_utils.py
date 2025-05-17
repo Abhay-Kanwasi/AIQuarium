@@ -1,8 +1,6 @@
-import os
 import httpx
 import logging
 from django.conf import settings
-from rest_framework.exceptions import APIException
 
 logger = logging.getLogger(__name__)
 

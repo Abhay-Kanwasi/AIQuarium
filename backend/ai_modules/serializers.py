@@ -1,5 +1,7 @@
-from .models import AIModel
 from rest_framework import serializers
+
+from models import AIModel
+
 
 class AIModelSerializer(serializers.ModelSerializer):
     class Meta:
@@ -24,7 +26,3 @@ class ChatRequestSerializer(serializers.Serializer):
     temperature = serializers.FloatField(default=0.7)
     max_tokens = serializers.IntegerField(default=800)
     stream = serializers.BooleanField(default=False)
-
-class ChatResponseSerializer(serializers.Serializer):
-    response = serializers.CharField()
-    model = serializers.CharField()

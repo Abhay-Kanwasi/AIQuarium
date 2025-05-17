@@ -1,6 +1,7 @@
 # Class based views
 import logging
 import requests
+
 from rest_framework import status
 from rest_framework import generics
 from rest_framework.views import APIView
@@ -9,7 +10,7 @@ from rest_framework.response import Response
 from django.conf import settings
 
 from ai_modules.models import AIModel
-from ai_modules.serializers import AIModelSerializer, BlogRequestSerializer, ChatRequestSerializer, ChatResponseSerializer
+from ai_modules.serializers import AIModelSerializer, BlogRequestSerializer, ChatRequestSerializer
 
 from utils.aiquarium_utils import clean_response
 from utils.ai_modules_utils import generate_with_groq, generate_with_huggingface
@@ -40,6 +41,7 @@ MODELS = [
             }
         ]
 MODEL_LOOKUP = {m["value"]: m for m in MODELS}
+
 class AIModelListCreateView(generics.ListCreateAPIView):
     queryset = AIModel.objects.all()
     serializer_class = AIModelSerializer
