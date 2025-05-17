@@ -78,7 +78,7 @@ const LandingPage: React.FC = () => {
   };
 
   const handleBackToHome = () => {
-    navigate("/login");
+    navigate("/dashboard");
   };
 
   const handleFavoriteToggle = (id: string) => {
