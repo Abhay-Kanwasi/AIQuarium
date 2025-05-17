@@ -42,6 +42,29 @@ DATA = [
             "Customizable Topics"
             ],
             "is_favorite": False
+        },
+        {
+            "id": 3,
+            "name": "Groq Powered Chat",
+            "description": "Groq Powered Chat is a lightning-fast conversational AI tool that leverages state-of-the-art open-source models like LLaMa and Qwen via Groq’s ultra-efficient inference engine. Ideal for developers, researchers, and productivity users who need instant, high-quality AI responses.",
+            "categories": [
+                "Chat",
+                "AI Tools",
+                "Productivity",
+                "Development",
+                "Open-Source Models"
+            ],
+            "rating": 4.8,
+            "image_url": "Groq_Chat.png",
+            "link": "/ai/groq-powered-chat",
+            "features": [
+                "Powered by Groq LPU Acceleration",
+                "Multiple Open-Source Models (LLaMa, DeepSeek, Qwen)",
+                "Near-Instant Responses",
+                "Custom Temperature & Token Settings",
+                "Streamed or Non-Streamed Output"
+            ],
+            "is_favorite": False
         }
 ]
 

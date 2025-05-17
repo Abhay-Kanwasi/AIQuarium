@@ -115,31 +115,34 @@ const LandingPage: React.FC = () => {
     // Apply search filter
     const matchesSearch = tool.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                          tool.description.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    // Apply category filter
-    const matchesCategory = selectedCategory === 'all' || 
-                           (selectedCategory === 'favorites' && tool.isFavorite) ||
-                           tool.categories.includes(selectedCategory);
-    
-    return matchesSearch && matchesCategory;
-  }).sort((a, b) => {
-    // Apply sorting
-    if (sortBy === 'name') {
-      return a.name.localeCompare(b.name);
-    } else if (sortBy === 'rating') {
-      return b.rating - a.rating;
-    }
-    return 0;
-  });
 
-  // Animation for cards (subtle scale effect on hover)
-  const cardHoverStyle = {
-    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-    '&:hover': {
-      transform: 'translateY(-4px)',
-      boxShadow: theme.shadows[8],
-    }
-  };
+    // Apply category filter
+    const normalize = (str: string) =>
+      str.toLowerCase().replace(/[-_\s]/g, '');
+
+    const matchesCategory =
+      selectedCategory === 'all' ||
+      (selectedCategory === 'favorites' && tool.isFavorite) ||
+      tool.categories.some(cat => normalize(cat).includes(normalize(selectedCategory)));
+
+      return matchesSearch && matchesCategory;
+      }).sort((a, b) => {
+        if (sortBy === 'name') {
+          return a.name.localeCompare(b.name);
+        } else if (sortBy === 'rating') {
+          return b.rating - a.rating;
+        }
+        return 0;
+      });
+
+    // Animation for cards (subtle scale effect on hover)
+    const cardHoverStyle = {
+      transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+      '&:hover': {
+        transform: 'translateY(-4px)',
+        boxShadow: theme.shadows[8],
+      }
+    };
 
   return (
     <ThemeProvider theme={theme}>
@@ -286,17 +289,19 @@ const LandingPage: React.FC = () => {
                       justifyContent: 'space-between',
                       alignItems: 'center'
                     }}>
-                      <CardMedia
-                        component="img"
-                        sx={{ 
-                          height: 60, 
-                          width: 60, 
-                          objectFit: 'contain',
-                          borderRadius: 1
-                        }}
-                        src={tool.image_url}
-                        alt={tool.name}
-                      />
+                    <CardMedia
+                      component="img"
+                      sx={{
+                        height: 50,
+                        width: 50,
+                        objectFit: 'contain', 
+                        borderRadius: 1,
+                        backgroundColor: '#f5f5f5', 
+                        padding: 1 
+                      }}
+                      src={tool.image_url}
+                      alt={tool.name}
+                    />
                       <Box sx={{ display: 'flex', alignItems: 'center' }}>
                         <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', mr: 1 }}>
                           ⭐ {tool.rating}
