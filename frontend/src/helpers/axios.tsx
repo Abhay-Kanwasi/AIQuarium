@@ -1,8 +1,9 @@
 import axios from "axios";
 import createAuthRefreshInterceptor from "axios-auth-refresh";
 
+const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://0.0.0.0:8000';
 export function getBaseURL() {
-    return "http://0.0.0.0:8000";
+    return API_BASE_URL;
 }
 
 const axiosService = axios.create({
