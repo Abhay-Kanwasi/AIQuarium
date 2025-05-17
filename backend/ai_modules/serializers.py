@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from models import AIModel
+from .models import AIModel
 
 
 class AIModelSerializer(serializers.ModelSerializer):
