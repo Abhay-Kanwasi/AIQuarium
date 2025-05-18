@@ -12,6 +12,7 @@ import TextSummarizer from "../components/text_summarizer/TextSummarizer.tsx";
 import AiToolList from "../components/ai_tools/AIToolsList.tsx";
 import BlogGenerator from "../components/blog_generator/BlogGenerator.tsx";
 import ChatInterface from "../components/groq_powered_chat/ChatInterface.tsx";
+import LinuxScriptGenerator from "../components/linux_generator/LinuxScriptGenerator.tsx";
 
 const routes = [
   { path: "/", component: <LandingPage />, protected: false },
@@ -23,7 +24,7 @@ const routes = [
   { path: "/ai/text-summarizer", component: <TextSummarizer />, protected: true },
   { path: "/ai/blog-generator", component: <BlogGenerator />, protected: true },
   { path: "/ai/groq-powered-chat", component: <ChatInterface/>, protected: true },
-  { path: "/test", component: <AiToolList />, protected: true}
+  { path: "/test", component: <LinuxScriptGenerator />, protected: true}
 ];
 
 function AppRoutes() {

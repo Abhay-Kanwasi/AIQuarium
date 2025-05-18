@@ -233,3 +233,6 @@ HF_API_KEY= os.getenv('HF_API_KEY')
 GROQ_API_KEY= os.getenv('GROQ_API_KEY')
 BLOG_HF_MODEL_ID = os.getenv("HF_MODEL_ID", "mistralai/Mistral-7B-Instruct-v0.3")
 GROQ_ORGANIZATION_ID=os.getenv("GROQ_ORGANIZATION_ID", "org_01jfsc6f0ve1yt0apjp5qqj1gw")
+
+GENERATOR_TEMPLATES_DIR = os.path.join(BASE_DIR, 'generator', 'templates')
+os.makedirs(GENERATOR_TEMPLATES_DIR, exist_ok=True)
