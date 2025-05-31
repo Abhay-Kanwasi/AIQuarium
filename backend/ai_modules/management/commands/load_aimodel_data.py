@@ -65,8 +65,31 @@ DATA = [
                 "Streamed or Non-Streamed Output"
             ],
             "is_favorite": False
-        }
-]
+        },
+        {
+            "id": 4,
+            "name": "Linux Script Generator",
+            "description": "Linux Script Generator is a powerful tool designed to help users create OS-specific shell scripts for installing common software packages. Whether you're a system administrator or a developer setting up a new environment, this tool streamlines the process with two flexible modes: a stable template-based mode and an AI-powered beta mode for intelligent recommendations.",
+            "categories": [
+                "Development",
+                "System Utilities",
+                "DevOps",
+                "AI Tools",
+                "Productivity"
+            ],
+            "rating": 4.7,
+            "image_url": "Linux_Script_Generator.png",
+            "link": "/ai/linux-script-generator",
+            "features": [
+                "Select your Linux OS (e.g., Ubuntu, Debian, Arch, etc.)",
+                "Choose from a wide list of packages with version options",
+                "Generate ready-to-run install scripts",
+                "AI-Powered Beta Mode for intelligent package suggestions",
+                "Template-Based Stable Mode for deterministic output"
+            ],
+            "is_favorite": False
+            }
+        ]
 
 class Command(BaseCommand):
     help = "Load sample AI model data into the database"

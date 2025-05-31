@@ -9,7 +9,16 @@ export interface OS {
 export interface PackageVersion {
   id: string;
   display_name: string;
+  description: string;
   version_options: string[];
+  default_version: string;
+  filename: string;
+}
+
+export interface PackageListResponse {
+  os_id: string;
+  packages: PackageVersion[];
+  total_count: number;
 }
 
 export interface SelectedPackage {
@@ -37,10 +46,10 @@ export const linuxScriptGeneratorApi = {
    * @param osId - The OS identifier
    */
   getPackages: async (osId: string): Promise<PackageVersion[]> => {
-    const response = await axiosService.get<PackageVersion[]>(`${getBaseURL()}/ai/linux/packages/`, {
+    const response = await axiosService.get<PackageListResponse>(`${getBaseURL()}/ai/linux/packages/`, {
       params: { os: osId }
     });
-    return response.data;
+    return response.data.packages;
   },
 
   /**
