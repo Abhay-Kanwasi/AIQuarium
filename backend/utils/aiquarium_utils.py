@@ -1,42 +1,42 @@
 import re
+import os
+import re
+import yaml
+import requests
+import logging
+from typing import Dict, List, Any
+from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 def clean_response(response_text):
     return re.sub(r"</?think>", "", response_text).strip() if "</think>" in response_text or "<think>" in response_text else response_text
 
+# Configuration from environment variables
+HUGGINGFACE_INFERENCE_URL = settings.HUGGINGFACE_INFERENCE_URL
+HF_API_KEY = settings.HF_API_KEY
+GROQ_API_KEY = settings.GROQ_API_KEY
+BLOG_HF_MODEL_ID = settings.BLOG_HF_MODEL_ID
 
-import re
-import yaml
-from typing import Dict, List, Any
-
+def clean_response(response_text):
+    return re.sub(r"</?think>", "", response_text).strip() if "</think>" in response_text or "<think>" in response_text else response_text
 
 def load_template(os_id: str, package_id: str) -> Dict:
     """
     Load a YAML template for the given OS and package.
-    
-    Args:
-        os_id: Operating system identifier
-        package_id: Package identifier
-        
-    Returns:
-        Dictionary containing the loaded YAML template
     """
     try:
-        with open(f"ai_modules/templates/{os_id}/{package_id}.yaml", 'r') as f:
+        template_path = f"ai_modules/templates/{os_id}/{package_id}.yaml"
+        logger.debug(f"Loading template from: {template_path}")
+        with open(template_path, 'r') as f:
             return yaml.safe_load(f)
     except FileNotFoundError:
+        logger.error(f"Template for {os_id}/{package_id} not found")
         raise ValueError(f"Template for {os_id}/{package_id} not found")
-
 
 def generate_script_from_templates(os_id: str, packages: List[Dict]) -> str:
     """
     Generate a bash script by combining templates for the selected packages.
-    
-    Args:
-        os_id: Operating system identifier
-        packages: List of package dictionaries with 'id' keys
-        
-    Returns:
-        Generated bash script as string
     """
     script_lines = ["#!/usr/bin/env bash", ""]
     script_lines.append(f"# Installation script for {os_id}")
@@ -61,16 +61,9 @@ def generate_script_from_templates(os_id: str, packages: List[Dict]) -> str:
     
     return "\n".join(script_lines)
 
-
 def sanitize_script(script: str) -> str:
     """
     Sanitize the script by keeping only allowed characters.
-    
-    Args:
-        script: Input script string
-        
-    Returns:
-        Sanitized script
     """
     # Extract code between ```bash and ``` if present
     bash_block_pattern = r"```bash\n(.*?)```"
@@ -89,17 +82,88 @@ def sanitize_script(script: str) -> str:
         
     return sanitized_content
 
+def call_groq_api(system_prompt: str, user_prompt: str) -> str:
+    """
+    Call Groq API to generate script content.
+    """
+    if not GROQ_API_KEY:
+        raise Exception("GROQ_API_KEY not configured")
+    
+    url = "https://api.groq.com/openai/v1/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {GROQ_API_KEY}",
+        "Content-Type": "application/json"
+    }
+    
+    payload = {
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt}
+        ],
+        "model": "llama3-70b-8192",
+        "max_tokens": 2048,
+        "temperature": 0.5
+    }
+    
+    try:
+        response = requests.post(url, headers=headers, json=payload, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        return data["choices"][0]["message"]["content"]
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Groq API request failed: {e}")
+        raise Exception(f"Groq API request failed: {e}")
+    except KeyError as e:
+        logger.error(f"Unexpected Groq API response format: {e}")
+        raise Exception(f"Unexpected Groq API response format")
+
+def call_huggingface_api(system_prompt: str, user_prompt: str) -> str:
+    """
+    Call HuggingFace API to generate script content.
+    """
+    if not HF_API_KEY:
+        raise Exception("HF_API_KEY not configured")
+    
+    # Use inference API or your custom endpoint
+    url = HUGGINGFACE_INFERENCE_URL or f"https://api-inference.huggingface.co/models/{BLOG_HF_MODEL_ID}"
+    headers = {
+        "Authorization": f"Bearer {HF_API_KEY}",
+        "Content-Type": "application/json"
+    }
+    
+    # Format prompt for HuggingFace model
+    formatted_prompt = f"<s>[INST] {system_prompt}\n\n{user_prompt} [/INST]"
+    
+    payload = {
+        "inputs": formatted_prompt,
+        "parameters": {
+            "max_new_tokens": 2048,
+            "temperature": 0.5,
+            "top_p": 0.9,
+            "do_sample": True
+        }
+    }
+    
+    try:
+        response = requests.post(url, headers=headers, json=payload, timeout=60)
+        response.raise_for_status()
+        data = response.json()
+        
+        # Handle different response formats
+        if isinstance(data, list) and len(data) > 0:
+            return data[0].get("generated_text", "").replace(formatted_prompt, "").strip()
+        elif isinstance(data, dict) and "generated_text" in data:
+            return data["generated_text"].replace(formatted_prompt, "").strip()
+        else:
+            raise Exception("Unexpected HuggingFace API response format")
+            
+    except requests.exceptions.RequestException as e:
+        logger.error(f"HuggingFace API request failed: {e}")
+        raise Exception(f"HuggingFace API request failed: {e}")
 
 def generate_ai_script(os_id: str, packages: List[Dict]) -> str:
     """
     Generate a bash script using an LLM API.
-    
-    Args:
-        os_id: Operating system identifier
-        packages: List of package dictionaries
-        
-    Returns:
-        Generated bash script as string
     """
     system_prompt = """
     Generate a Linux installation script for the specified packages on the given OS.
@@ -110,64 +174,75 @@ def generate_ai_script(os_id: str, packages: List[Dict]) -> str:
     3. Use best practices for the specific OS
     4. Include helpful comments for each major step
     5. Start with #!/usr/bin/env bash
+    6. Use appropriate package managers (apt for Ubuntu/Debian, yum/dnf for CentOS/Fedora/RHEL)
     """
     
     packages_info = ", ".join([p["id"] for p in packages])
     user_prompt = f"""
     Create an installation script for {os_id} that installs: {packages_info}.
-    Only return the bash script, no explanations or other text.
+    Only return the bash script inside ```bash code blocks, no explanations or other text.
+    Make sure to use the correct package manager and installation commands for {os_id}.
     """
     
-    # Use GroQ as the API (could be replaced with another LLM provider)
-    payload = {
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
-        ],
-        "model": "llama3-70b-8192",  # or another model
-        "max_tokens": 2048,
-        "temperature": 0.5
-    }
-    
     try:
-        # Note: In a real implementation, you would replace this with an actual API call
-        # to GroQ, HuggingFace, or another provider
-        # This is a placeholder to show the expected pattern
-        response = {
-                    "choices": [
-                                {
-                                    "message": {
-                                        "content": f"""```bash
-                                                        #!/usr/bin/env bash
-
-                                                        # Installation script for {os_id}
-                                                        # Generated by Linux Script Generator - Beta Engine
-
-                                                        # Exit on error
-                                                        set -e
-
-                                                        echo "Starting installation of packages: {packages_info}"
-
-                                                        # Add more sophisticated script content here based on the actual API response
-                                                    ```"""
-                                                }
-                                }
-                               ]
-                    }
+        # Try Groq first, fallback to HuggingFace
+        if GROQ_API_KEY:
+            logger.info("Using Groq API for script generation")
+            generated_text = call_groq_api(system_prompt, user_prompt)
+        elif HF_API_KEY:
+            logger.info("Using HuggingFace API for script generation")
+            generated_text = call_huggingface_api(system_prompt, user_prompt)
+        else:
+            raise Exception("No API keys configured for AI script generation")
         
-        # Extract the generated script
-        generated_text = response["choices"][0]["message"]["content"]
-        sanitized_script = sanitize_script(generated_text)
+        # Clean and sanitize the response
+        cleaned_text = clean_response(generated_text)
+        sanitized_script = sanitize_script(cleaned_text)
         
         return sanitized_script
         
     except Exception as e:
+        logger.error(f"AI script generation failed: {e}")
         # Return a fallback script in case of API failure
         return f"""#!/usr/bin/env bash
 
-                    # Error: Failed to generate script using AI engine
-                    # Error details: {str(e)}
+# Error: Failed to generate script using AI engine
+# Error details: {str(e)}
 
-                    echo "Error: Failed to generate installation script. Please try again or use the stable engine."
-                    exit 1
-                """
+echo "Error: Failed to generate installation script. Please try again or use the stable engine."
+exit 1
+"""
+
+def get_available_packages(os_id: str) -> List[Dict]:
+    """
+    Dynamically scan template directory to get available packages.
+    """
+    template_dir = f"ai_modules/templates/{os_id}"
+    packages = []
+    
+    if os.path.isdir(template_dir):
+        for filename in os.listdir(template_dir):
+            if filename.endswith('.yaml'):
+                package_id = filename[:-5]  # Remove .yaml extension
+                
+                try:
+                    # Load template to get metadata
+                    template = load_template(os_id, package_id)
+                    display_name = template.get('display_name', package_id.title())
+                    version_options = template.get('version_options', ['latest'])
+                    
+                    packages.append({
+                        "id": package_id,
+                        "display_name": display_name,
+                        "version_options": version_options
+                    })
+                except Exception as e:
+                    logger.warning(f"Failed to load template {os_id}/{package_id}: {e}")
+                    # Add basic package info even if template is malformed
+                    packages.append({
+                        "id": package_id,
+                        "display_name": package_id.title(),
+                        "version_options": ["latest"]
+                    })
+    
+    return packages

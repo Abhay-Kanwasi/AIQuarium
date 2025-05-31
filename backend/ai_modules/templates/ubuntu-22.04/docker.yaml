@@ -1,37 +1,33 @@
-name: Docker Engine
-description: Docker container runtime for Ubuntu 22.04
-version: latest
+display_name: "Docker Engine"
+description: "Docker container platform for building and deploying applications"
+version_options: ["latest", "20.10", "19.03"]
+default_version: "latest"
 
 steps:
-  - comment: Update package index
-    cmd: apt-get update
-
-  - comment: Install required packages for HTTPS repository
-    cmd: apt-get install -y ca-certificates curl gnupg lsb-release
-
-  - comment: Add Docker's official GPG key
-    cmd: mkdir -p /etc/apt/keyrings && curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-
-  - comment: Set up the Docker repository
-    cmd: echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
-
-  - comment: Update package index with new repository
-    cmd: apt-get update
-
-  - comment: Install Docker Engine, containerd, and Docker Compose
-    cmd: apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
-
-  - comment: Verify Docker installation
-    cmd: docker --version
-
-  - comment: Create docker group if it doesn't exist
-    cmd: groupadd -f docker
-
-  - comment: Add current user to docker group (requires re-login)
-    cmd: usermod -aG docker $USER
-
-  - comment: Enable Docker to start on boot
-    cmd: systemctl enable docker.service
-    
-  - comment: Start Docker service if not running
-    cmd: systemctl status docker >/dev/null || systemctl start docker
+  - comment: "Update package index"
+    cmd: "sudo apt update"
+  
+  - comment: "Install prerequisite packages"
+    cmd: "sudo apt install -y apt-transport-https ca-certificates curl gnupg lsb-release"
+  
+  - comment: "Add Docker's official GPG key"
+    cmd: "curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg"
+  
+  - comment: "Set up Docker repository"
+    cmd: |
+      echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+  
+  - comment: "Update package index with Docker repo"
+    cmd: "sudo apt update"
+  
+  - comment: "Install Docker Engine"
+    cmd: "sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin"
+  
+  - comment: "Start and enable Docker service"
+    cmd: "sudo systemctl start docker && sudo systemctl enable docker"
+  
+  - comment: "Add current user to docker group"
+    cmd: "sudo usermod -aG docker $USER"
+  
+  - comment: "Verify Docker installation"
+    cmd: "sudo docker run hello-world"

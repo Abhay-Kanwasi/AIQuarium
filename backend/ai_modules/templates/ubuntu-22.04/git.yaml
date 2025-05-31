@@ -1,0 +1,23 @@
+display_name: "Git"
+description: "Distributed version control system"
+version_options: ["latest", "2.40", "2.35"]
+default_version: "latest"
+
+steps:
+  - comment: "Update package index"
+    cmd: "sudo apt update"
+  
+  - comment: "Install Git and related tools"
+    cmd: "sudo apt install -y git git-lfs"
+  
+  - comment: "Install additional development tools"
+    cmd: "sudo apt install -y curl wget vim nano"
+  
+  - comment: "Configure Git with safe directory settings"
+    cmd: "git config --global init.defaultBranch main"
+  
+  - comment: "Install Git LFS hooks"
+    cmd: "git lfs install"
+  
+  - comment: "Verify Git installation"
+    cmd: "git --version"

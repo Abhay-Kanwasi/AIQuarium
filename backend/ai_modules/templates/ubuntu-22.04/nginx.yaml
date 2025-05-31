@@ -1,0 +1,29 @@
+display_name: "Nginx"
+description: "High-performance HTTP server and reverse proxy"
+version_options: ["latest", "1.24", "1.22", "1.20"]
+default_version: "latest"
+
+steps:
+  - comment: "Update package index"
+    cmd: "sudo apt update"
+  
+  - comment: "Install Nginx"
+    cmd: "sudo apt install -y nginx"
+  
+  - comment: "Start and enable Nginx service"
+    cmd: "sudo systemctl start nginx && sudo systemctl enable nginx"
+  
+  - comment: "Allow Nginx through firewall"
+    cmd: "sudo ufw allow 'Nginx Full'"
+  
+  - comment: "Create basic Nginx configuration backup"
+    cmd: "sudo cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.backup"
+  
+  - comment: "Test Nginx configuration"
+    cmd: "sudo nginx -t"
+  
+  - comment: "Set proper permissions for web directory"
+    cmd: "sudo chown -R www-data:www-data /var/www/html"
+  
+  - comment: "Verify Nginx installation and status"
+    cmd: "sudo systemctl status nginx --no-pager"

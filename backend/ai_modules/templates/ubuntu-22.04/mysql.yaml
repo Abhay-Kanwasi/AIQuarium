@@ -1,0 +1,29 @@
+display_name: "MySQL Server"
+description: "Open-source relational database management system"
+version_options: ["8.0", "5.7"]
+default_version: "8.0"
+
+steps:
+  - comment: "Update package index"
+    cmd: "sudo apt update"
+  
+  - comment: "Install MySQL Server"
+    cmd: "sudo apt install -y mysql-server mysql-client"
+  
+  - comment: "Start and enable MySQL service"
+    cmd: "sudo systemctl start mysql && sudo systemctl enable mysql"
+  
+  - comment: "Set MySQL to start automatically"
+    cmd: "sudo systemctl enable mysql"
+  
+  - comment: "Install additional MySQL tools"
+    cmd: "sudo apt install -y mysql-workbench-community || echo 'MySQL Workbench not available in default repos'"
+  
+  - comment: "Check MySQL service status"
+    cmd: "sudo systemctl status mysql --no-pager"
+  
+  - comment: "Display MySQL version"
+    cmd: "mysql --version"
+  
+  - comment: "Note: Run 'sudo mysql_secure_installation' manually to secure your MySQL installation"
+    cmd: "echo 'Installation complete. Run sudo mysql_secure_installation to secure your MySQL setup.'"

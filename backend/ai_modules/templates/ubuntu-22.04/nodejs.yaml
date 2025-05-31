@@ -1,0 +1,29 @@
+display_name: "Node.js"
+description: "JavaScript runtime built on Chrome's V8 JavaScript engine"
+version_options: ["20.x", "18.x", "16.x", "14.x"]
+default_version: "20.x"
+
+steps:
+  - comment: "Update package index"
+    cmd: "sudo apt update"
+  
+  - comment: "Install curl and prerequisites"
+    cmd: "sudo apt install -y curl software-properties-common"
+  
+  - comment: "Add NodeSource repository for Node.js 20.x"
+    cmd: "curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -"
+  
+  - comment: "Install Node.js and npm"
+    cmd: "sudo apt install -y nodejs"
+  
+  - comment: "Install build essentials for native modules"
+    cmd: "sudo apt install -y gcc g++ make"
+  
+  - comment: "Update npm to latest version"
+    cmd: "sudo npm install -g npm@latest"
+  
+  - comment: "Install common global packages"
+    cmd: "sudo npm install -g yarn pm2 nodemon"
+  
+  - comment: "Verify Node.js and npm installation"
+    cmd: "node --version && npm --version"

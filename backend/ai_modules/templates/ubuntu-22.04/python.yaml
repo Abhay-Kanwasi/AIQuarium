@@ -1,28 +1,26 @@
-name: Python
-description: Python programming language for Ubuntu 22.04
-version: 3.10
+display_name: "Python"
+description: "Python programming language and interpreter"
+version_options: ["3.11", "3.10", "3.9", "3.8"]
+default_version: "3.11"
 
 steps:
-  - comment: Update package index
-    cmd: apt-get update
-
-  - comment: Install software-properties-common to add PPA
-    cmd: apt-get install -y software-properties-common
-
-  - comment: Install Python and development tools
-    cmd: apt-get install -y python3 python3-pip python3-dev python3-venv
-
-  - comment: Install build essentials for compiling Python extensions
-    cmd: apt-get install -y build-essential libssl-dev libffi-dev
-
-  - comment: Verify Python installation
-    cmd: python3 --version
-
-  - comment: Create symbolic link for default python command
-    cmd: update-alternatives --install /usr/bin/python python /usr/bin/python3 1
-
-  - comment: Upgrade pip to latest version
-    cmd: python3 -m pip install --upgrade pip
-
-  - comment: Install virtualenv for creating isolated Python environments
-    cmd: python3 -m pip install virtualenv
+  - comment: "Update package index"
+    cmd: "sudo apt update"
+  
+  - comment: "Install Python 3 and related packages"
+    cmd: "sudo apt install -y python3 python3-pip python3-venv python3-dev"
+  
+  - comment: "Install build essentials for Python packages"
+    cmd: "sudo apt install -y build-essential libssl-dev libffi-dev"
+  
+  - comment: "Upgrade pip to latest version"
+    cmd: "python3 -m pip install --upgrade pip"
+  
+  - comment: "Install common Python packages"
+    cmd: "python3 -m pip install --user setuptools wheel virtualenv"
+  
+  - comment: "Create symlink for python command"
+    cmd: "sudo ln -sf /usr/bin/python3 /usr/bin/python"
+  
+  - comment: "Verify Python installation"
+    cmd: "python --version && pip --version"

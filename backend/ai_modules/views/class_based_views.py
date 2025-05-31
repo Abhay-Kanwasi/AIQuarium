@@ -17,7 +17,7 @@ from ai_modules.serializers import AIModelSerializer, BlogRequestSerializer, Cha
 
 from utils.ai_modules_utils import generate_with_groq, generate_with_huggingface
 
-from utils.aiquarium_utils import clean_response, generate_ai_script, generate_script_from_templates
+from utils.aiquarium_utils import clean_response, generate_ai_script, generate_script_from_templates, get_available_packages
 
 logger = logging.getLogger(__name__)
 
@@ -148,6 +148,8 @@ class StableScriptGeneratorView(APIView):
             os_id = data['os']
             packages = data['packages']
             
+            logger.info(f"Generating stable script for {os_id} with packages: {[p['id'] for p in packages]}")
+            
             # Generate the script
             script = generate_script_from_templates(os_id, packages)
             
@@ -155,8 +157,10 @@ class StableScriptGeneratorView(APIView):
             return HttpResponse(script, content_type="text/plain")
             
         except ValueError as e:
+            logger.error(f"Template error: {e}")
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
+            logger.error(f"Unexpected error in stable script generation: {e}")
             return Response(
                 {"error": f"An error occurred: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -182,6 +186,8 @@ class BetaScriptGeneratorView(APIView):
             os_id = data['os']
             packages = data['packages']
             
+            logger.info(f"Generating AI script for {os_id} with packages: {[p['id'] for p in packages]}")
+            
             # Generate script using AI
             script = generate_ai_script(os_id, packages)
             
@@ -189,6 +195,7 @@ class BetaScriptGeneratorView(APIView):
             return HttpResponse(script, content_type="text/plain")
             
         except Exception as e:
+            logger.error(f"Unexpected error in AI script generation: {e}")
             return Response(
                 {"error": f"An error occurred: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -201,15 +208,40 @@ class OSListView(APIView):
     """
     
     def get(self, request, *args, **kwargs):
-        # Hard-coded list of supported operating systems
-        supported_os = [
-            {"id": "ubuntu-22.04", "name": "Ubuntu 22.04 LTS"},
-            {"id": "ubuntu-20.04", "name": "Ubuntu 20.04 LTS"},
-            {"id": "debian-11", "name": "Debian 11 (Bullseye)"},
-            {"id": "centos-7", "name": "CentOS 7"},
-            {"id": "fedora-36", "name": "Fedora 36"},
-            {"id": "rhel-8", "name": "Red Hat Enterprise Linux 8"}
-        ]
+        # Check which OS templates actually exist
+        template_base_dir = "ai_modules/templates"
+        supported_os = []
+        
+        # Predefined OS info
+        os_info = {
+            "ubuntu-22.04": "Ubuntu 22.04 LTS",
+            "ubuntu-20.04": "Ubuntu 20.04 LTS", 
+            "debian-11": "Debian 11 (Bullseye)",
+            "centos-7": "CentOS 7",
+            "fedora-36": "Fedora 36",
+            "rhel-8": "Red Hat Enterprise Linux 8"
+        }
+        
+        # Check which directories exist
+        if os.path.isdir(template_base_dir):
+            for os_id in os.listdir(template_base_dir):
+                os_path = os.path.join(template_base_dir, os_id)
+                if os.path.isdir(os_path):
+                    supported_os.append({
+                        "id": os_id,
+                        "name": os_info.get(os_id, os_id.replace("-", " ").title())
+                    })
+        
+        # Fallback to hardcoded list if no templates found
+        if not supported_os:
+            supported_os = [
+                {"id": "ubuntu-22.04", "name": "Ubuntu 22.04 LTS"},
+                {"id": "ubuntu-20.04", "name": "Ubuntu 20.04 LTS"},
+                {"id": "debian-11", "name": "Debian 11 (Bullseye)"},
+                {"id": "centos-7", "name": "CentOS 7"},
+                {"id": "fedora-36", "name": "Fedora 36"},
+                {"id": "rhel-8", "name": "Red Hat Enterprise Linux 8"}
+            ]
         
         return Response(supported_os)
 
@@ -218,7 +250,7 @@ class PackagesListView(APIView):
     """
     View for listing available packages for a specific OS.
     """
-    logger.info('yes im in')
+    
     def get(self, request, *args, **kwargs):
         os_id = request.query_params.get('os')
         
@@ -228,39 +260,34 @@ class PackagesListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
             
+        logger.info(f"Getting packages for OS: {os_id}")
+        
         # Path to template directory for the specified OS
         template_dir = f"ai_modules/templates/{os_id}"
-        logger.debug(f'os.path.isdir(template_dir) {os.path.isdir(template_dir)}')
+        
         # Check if the directory exists
         if not os.path.isdir(template_dir):
             return Response(
                 {"error": f"OS '{os_id}' not supported or templates not found"},
                 status=status.HTTP_404_NOT_FOUND
             )
-            
-        # For a real implementation, we would scan the directory and read metadata
-        # For simplicity, return a hard-coded list of packages
-        packages = [
-            {
-                "id": "docker",
-                "display_name": "Docker Engine",
-                "version_options": ["latest", "20.10", "19.03"]
-            },
-            {
-                "id": "python",
-                "display_name": "Python",
-                "version_options": ["3.10", "3.9", "3.8", "3.7"]
-            },
-            {
-                "id": "nodejs",
-                "display_name": "Node.js",
-                "version_options": ["18.x", "16.x", "14.x"]
-            },
-            {
-                "id": "nginx",
-                "display_name": "Nginx",
-                "version_options": ["latest", "1.22", "1.20"]
-            }
-        ]
+        
+        # Get packages by scanning template files
+        packages = get_available_packages(os_id)
+        
+        if not packages:
+            # Fallback to basic package list if no templates found
+            packages = [
+                {
+                    "id": "docker",
+                    "display_name": "Docker Engine",
+                    "version_options": ["latest", "20.10", "19.03"]
+                },
+                {
+                    "id": "python",
+                    "display_name": "Python",
+                    "version_options": ["3.10", "3.9", "3.8", "3.7"]
+                }
+            ]
         
         return Response(packages)
