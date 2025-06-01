@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { ThemeProvider, CssBaseline, Box, useMediaQuery } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { ThemeProvider, CssBaseline, Box, useMediaQuery } from '@mui/material';
+
 import HeaderBar from '../header/Header';
 import { createAppTheme } from '../../themes/CustomTheme';
 

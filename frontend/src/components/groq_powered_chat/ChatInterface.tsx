@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  Button,
-  CircularProgress,
+    Button,
+    CircularProgress,
   Container,
   FormControl,
   InputLabel,
@@ -26,6 +26,7 @@ import {
   ListItem,
   Select
 } from '@mui/material';
+
 import { 
   ContentCopy, 
   Send, 
@@ -35,11 +36,11 @@ import {
   PersonOutline,
   SmartToy,
 } from '@mui/icons-material';
-import HeaderBar from '../header/Header';
+
 import { useNavigate } from 'react-router-dom';
+import HeaderBar from '../header/Header';
 import { createAppTheme } from '../../themes/CustomTheme';
 import axiosService, { getBaseURL } from '../../helpers/axios';
-// import ChatSidebar from './ChatSidebar';
 
 interface Message {
   role: 'user' | 'assistant';
