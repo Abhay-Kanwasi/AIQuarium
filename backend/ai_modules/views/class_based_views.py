@@ -65,10 +65,9 @@ class BlogGeneratorView(APIView):
 
         try:
             if api_provider == "huggingface":
-                content = generate_with_huggingface(topic, tone)
+                content = clean_response(generate_with_huggingface(topic, tone))
             else:
-                content = generate_with_groq(topic, tone)
-
+                content = clean_response(generate_with_groq(topic, tone))
             return Response({"content": content, "status": "success"}, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"detail": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

@@ -9,8 +9,16 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-def clean_response(response_text):
-    return re.sub(r"</?think>", "", response_text).strip() if "</think>" in response_text or "<think>" in response_text else response_text
+def clean_response(response_text: str) -> str:
+    logger.debug(f'response {response_text}')
+    cleaned = response_text
+    if "<think>" in cleaned or "</think>" in cleaned:
+        cleaned = re.sub(r"</?think>", "", cleaned)
+    if "**" in cleaned:
+        cleaned = re.sub(r"\*\*(.*?)\*\*", r"\1", cleaned)
+    cleaned = re.sub(r"^\*{3,}$", "", cleaned, flags=re.MULTILINE)
+    return cleaned.strip()
+
 
 # Configuration from environment variables
 HUGGINGFACE_INFERENCE_URL = settings.HUGGINGFACE_INFERENCE_URL
