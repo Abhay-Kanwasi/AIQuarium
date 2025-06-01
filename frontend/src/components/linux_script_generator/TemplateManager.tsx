@@ -24,8 +24,6 @@ import {
   CircularProgress,
   Paper,
   Container,
-  AppBar,
-  Toolbar
 } from '@mui/material';
 import {
   Upload as UploadIcon,
@@ -40,6 +38,7 @@ import {
   Download as DownloadIcon,
 } from '@mui/icons-material';
 import axiosService, { getBaseURL } from '../../helpers/axios';
+import TemplateUploadInstructions from './TemplateUploadInstructions';
 
 interface OS {
   id: string;
@@ -397,7 +396,7 @@ const TemplateManager: React.FC = () => {
         <UploadIcon />
         Upload New Template
       </Typography>
-      
+      <TemplateUploadInstructions />
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <TextField
           type="file"
@@ -480,15 +479,6 @@ const TemplateManager: React.FC = () => {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'grey.50' }}>
-      <AppBar position="static" elevation={1}>
-        <Toolbar>
-          <InventoryIcon sx={{ mr: 2 }} />
-          <Typography variant="h6" component="h1">
-            Template Manager
-          </Typography>
-        </Toolbar>
-      </AppBar>
-
       <Container maxWidth="xl" sx={{ py: 4 }}>
         <Paper sx={{ p: 3 }}>
           {/* Message */}
