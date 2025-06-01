@@ -119,7 +119,7 @@ const TemplateManager: React.FC = () => {
   const fetchOSList = async () => {
     try {
       setLoading(true);
-      const response = await axiosService.get<OS[]>(`${getBaseURL()}/ai/linux/os/`);
+      const response = await axiosService.get<OS[]>(`${getBaseURL()}/ai/linux-script-generator/os/`);
       setOsList(response.data || []);
     } catch (error) {
       console.error('Error fetching OS list:', error);
@@ -133,7 +133,7 @@ const TemplateManager: React.FC = () => {
   const fetchPackages = async (osId: string) => {
     try {
       setLoading(true);
-      const response = await axiosService.get<PackageListResponse>(`${getBaseURL()}/ai/linux/packages/`, {
+      const response = await axiosService.get<PackageListResponse>(`${getBaseURL()}/ai/linux-script-generator/linux/packages/`, {
         params: { os: osId }
       });
       setPackages(response.data?.packages || []);
@@ -158,7 +158,7 @@ const TemplateManager: React.FC = () => {
 
     try {
       setLoading(true);
-      const response = await axiosService.post(`${getBaseURL()}/ai/templates/upload/`, formData, {
+      const response = await axiosService.post(`${getBaseURL()}/ai/linux-script-generator/templates/upload/`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
@@ -190,7 +190,7 @@ const TemplateManager: React.FC = () => {
 
     try {
       setLoading(true);
-      const response = await axiosService.post(`${getBaseURL()}/ai/templates/os/create/`, {
+      const response = await axiosService.post(`${getBaseURL()}/ai/linux-script-generator/templates/os/create/`, {
         os_id: newOSId,
         os_name: newOSName || newOSId,
       });
@@ -212,7 +212,7 @@ const TemplateManager: React.FC = () => {
 
   const viewTemplate = async (osId: string, packageId: string) => {
     try {
-      const response = await axiosService.get(`${getBaseURL()}/ai/templates/details/`, {
+      const response = await axiosService.get(`${getBaseURL()}/ai/linux-script-generator/templates/details/`, {
         params: { os: osId, package: packageId }
       });
       
@@ -233,7 +233,7 @@ const TemplateManager: React.FC = () => {
     }
 
     try {
-      await axiosService.delete(`${getBaseURL()}/ai/templates/delete/`, {
+      await axiosService.delete(`${getBaseURL()}/ai/linux-script-generator/templates/delete/`, {
         params: { os: osId, package: packageId }
       });
 
@@ -253,7 +253,7 @@ const TemplateManager: React.FC = () => {
 
   const downloadTemplate = async (osId: string, packageId: string, filename: string) => {
     try {
-      const response = await axiosService.get(`${getBaseURL()}/ai/templates/download/`, {
+      const response = await axiosService.get(`${getBaseURL()}/ai/linux-script-generator/templates/download/`, {
         params: { os: osId, package: packageId },
         responseType: 'blob'
       });

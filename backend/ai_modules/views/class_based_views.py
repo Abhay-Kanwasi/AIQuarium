@@ -5,7 +5,7 @@ import logging
 import requests
 
 from django.conf import settings
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 
 from rest_framework import status
 from rest_framework import generics
@@ -203,91 +203,6 @@ class BetaScriptGeneratorView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
         
-class TemplateUploadView(APIView):
-    """
-    Upload YAML template files to specific OS directories
-    """
-    parser_classes = (MultiPartParser, FormParser)
-    
-    def post(self, request, *args, **kwargs):
-        try:
-            # Get form data
-            os_id = request.data.get('os_id')
-            template_file = request.FILES.get('template_file')
-            
-            if not os_id or not template_file:
-                return Response(
-                    {"error": "Both os_id and template_file are required"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            
-            # Validate file extension
-            if not template_file.name.endswith('.yaml') and not template_file.name.endswith('.yml'):
-                return Response(
-                    {"error": "Only YAML files (.yaml or .yml) are allowed"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            
-            # Validate YAML content
-            try:
-                yaml_content = template_file.read().decode('utf-8')
-                parsed_yaml = yaml.safe_load(yaml_content)
-                template_file.seek(0)  # Reset file pointer
-                
-                # Basic validation of YAML structure
-                if not isinstance(parsed_yaml, dict):
-                    return Response(
-                        {"error": "Invalid YAML format. Root must be a dictionary"},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-                    
-                # Check for required fields
-                if 'steps' not in parsed_yaml or not isinstance(parsed_yaml['steps'], list):
-                    return Response(
-                        {"error": "YAML template must contain 'steps' field as a list"},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-                    
-            except yaml.YAMLError as e:
-                return Response(
-                    {"error": f"Invalid YAML format: {str(e)}"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            except UnicodeDecodeError:
-                return Response(
-                    {"error": "File must be UTF-8 encoded"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            
-            # Create directory if it doesn't exist
-            os_dir = os.path.join(TEMPLATES_BASE_DIR, os_id)
-            os.makedirs(os_dir, exist_ok=True)
-            
-            # Save the file
-            file_path = os.path.join(os_dir, template_file.name)
-            with open(file_path, 'wb+') as destination:
-                for chunk in template_file.chunks():
-                    destination.write(chunk)
-            
-            # Get package name (filename without extension)
-            package_name = os.path.splitext(template_file.name)[0]
-            
-            logger.info(f"Template uploaded successfully: {os_id}/{package_name}")
-            
-            return Response({
-                "message": "Template uploaded successfully",
-                "os_id": os_id,
-                "package_name": package_name,
-                "file_path": file_path
-            }, status=status.HTTP_201_CREATED)
-            
-        except Exception as e:
-            logger.error(f"Template upload failed: {str(e)}")
-            return Response(
-                {"error": f"Upload failed: {str(e)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-
 class OSCreateView(APIView):
     """
     Create new OS directory
@@ -505,6 +420,175 @@ class PackagesListView(APIView):
                     if os.path.isdir(os.path.join(TEMPLATES_BASE_DIR, d))]
         except:
             return []
+
+class TemplateUploadView(APIView):
+    """
+    Upload YAML template files to specific OS directories
+    """
+    parser_classes = (MultiPartParser, FormParser)
+    
+    def post(self, request, *args, **kwargs):
+        try:
+            # Get form data
+            os_id = request.data.get('os_id')
+            template_file = request.FILES.get('template_file')
+            
+            if not os_id or not template_file:
+                return Response(
+                    {"error": "Both os_id and template_file are required"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Validate file extension
+            if not template_file.name.endswith('.yaml') and not template_file.name.endswith('.yml'):
+                return Response(
+                    {"error": "Only YAML files (.yaml or .yml) are allowed"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Validate YAML content
+            try:
+                yaml_content = template_file.read().decode('utf-8')
+                parsed_yaml = yaml.safe_load(yaml_content)
+                template_file.seek(0)  # Reset file pointer
+                
+                # Basic validation of YAML structure
+                if not isinstance(parsed_yaml, dict):
+                    return Response(
+                        {"error": "Invalid YAML format. Root must be a dictionary"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                    
+                # Check for required fields
+                if 'steps' not in parsed_yaml or not isinstance(parsed_yaml['steps'], list):
+                    return Response(
+                        {"error": "YAML template must contain 'steps' field as a list"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                    
+            except yaml.YAMLError as e:
+                return Response(
+                    {"error": f"Invalid YAML format: {str(e)}"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            except UnicodeDecodeError:
+                return Response(
+                    {"error": "File must be UTF-8 encoded"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Create directory if it doesn't exist
+            os_dir = os.path.join(TEMPLATES_BASE_DIR, os_id)
+            os.makedirs(os_dir, exist_ok=True)
+            
+            # Save the file
+            file_path = os.path.join(os_dir, template_file.name)
+            with open(file_path, 'wb+') as destination:
+                for chunk in template_file.chunks():
+                    destination.write(chunk)
+            
+            # Get package name (filename without extension)
+            package_name = os.path.splitext(template_file.name)[0]
+            
+            logger.info(f"Template uploaded successfully: {os_id}/{package_name}")
+            
+            return Response({
+                "message": "Template uploaded successfully",
+                "os_id": os_id,
+                "package_name": package_name,
+                "file_path": file_path
+            }, status=status.HTTP_201_CREATED)
+            
+        except Exception as e:
+            logger.error(f"Template upload failed: {str(e)}")
+            return Response(
+                {"error": f"Upload failed: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+class TemplateDownloadView(APIView):
+    """
+    Download YAML template files from specific OS directories
+    """
+    
+    def get(self, request, *args, **kwargs):
+        try:
+            # Get query parameters
+            os_id = request.query_params.get('os')
+            package_id = request.query_params.get('package')
+            
+            if not os_id or not package_id:
+                return Response(
+                    {"error": "Both 'os' and 'package' parameters are required"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Construct file path - try both .yaml and .yml extensions
+            os_dir = os.path.join(TEMPLATES_BASE_DIR, os_id)
+            yaml_file_path = os.path.join(os_dir, f"{package_id}.yaml")
+            yml_file_path = os.path.join(os_dir, f"{package_id}.yml")
+            
+            # Check which file exists
+            file_path = None
+            filename = None
+            
+            if os.path.exists(yaml_file_path):
+                file_path = yaml_file_path
+                filename = f"{package_id}.yaml"
+            elif os.path.exists(yml_file_path):
+                file_path = yml_file_path
+                filename = f"{package_id}.yml"
+            else:
+                logger.warning(f"Template not found: {os_id}/{package_id}")
+                return Response(
+                    {"error": f"Template '{package_id}' not found for OS '{os_id}'"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            
+            # Security check - ensure file is within templates directory
+            templates_base_real = os.path.realpath(TEMPLATES_BASE_DIR)
+            file_real = os.path.realpath(file_path)
+            
+            if not file_real.startswith(templates_base_real):
+                logger.error(f"Attempted path traversal attack: {file_path}")
+                return Response(
+                    {"error": "Invalid file path"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Verify file is readable
+            if not os.access(file_path, os.R_OK):
+                logger.error(f"File not readable: {file_path}")
+                return Response(
+                    {"error": "File not accessible"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
+            
+            # Create file response
+            try:
+                response = FileResponse(
+                    open(file_path, 'rb'),
+                    as_attachment=True,
+                    filename=filename,
+                    content_type='application/x-yaml'
+                )
+                
+                logger.info(f"Template downloaded successfully: {os_id}/{package_id}")
+                return response
+                
+            except IOError as e:
+                logger.error(f"Error reading file {file_path}: {str(e)}")
+                return Response(
+                    {"error": "Error reading template file"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
+            
+        except Exception as e:
+            logger.error(f"Template download failed: {str(e)}")
+            return Response(
+                {"error": f"Download failed: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 class TemplateDetailsView(APIView):
     """

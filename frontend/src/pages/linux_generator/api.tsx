@@ -37,7 +37,7 @@ export const linuxScriptGeneratorApi = {
    * Get list of supported operating systems
    */
   getOSList: async (): Promise<OS[]> => {
-    const response = await axiosService.get<OS[]>(`${getBaseURL()}/ai/linux/os/`);
+    const response = await axiosService.get<OS[]>(`${getBaseURL()}/ai/linux-script-generator/os/`);
     return response.data;
   },
 
@@ -46,7 +46,7 @@ export const linuxScriptGeneratorApi = {
    * @param osId - The OS identifier
    */
   getPackages: async (osId: string): Promise<PackageVersion[]> => {
-    const response = await axiosService.get<PackageListResponse>(`${getBaseURL()}/ai/linux/packages/`, {
+    const response = await axiosService.get<PackageListResponse>(`${getBaseURL()}/ai/linux-script-generator/linux/packages/`, {
       params: { os: osId }
     });
     return response.data.packages;
@@ -57,7 +57,7 @@ export const linuxScriptGeneratorApi = {
    * @param request - The script generation request
    */
   generateStableScript: async (request: ScriptGeneratorRequest): Promise<string> => {
-    const response = await axiosService.post(`${getBaseURL()}/ai/linux/generate/stable/`, request, {
+    const response = await axiosService.post(`${getBaseURL()}/ai/linux-script-generator/linux/generate/stable/`, request, {
       responseType: 'text'
     });
     return response.data;
@@ -68,7 +68,7 @@ export const linuxScriptGeneratorApi = {
    * @param request - The script generation request
    */
   generateBetaScript: async (request: ScriptGeneratorRequest): Promise<string> => {
-    const response = await axiosService.post(`${getBaseURL()}/ai/linux/generate/beta/`, request, {
+    const response = await axiosService.post(`${getBaseURL()}/ai/linux-script-generator/linux/generate/beta/`, request, {
       responseType: 'text'
     });
     return response.data;
