@@ -3,42 +3,35 @@ import {
   Box,
   Card,
   CardContent,  
-  CardActions,
   Typography,
   Button,
-  TextField,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
   Tab,
   Tabs,
-  Grid,
   Alert,
   Dialog,
-  DialogTitle,
+  DialogTitle,  
   DialogContent,
   DialogActions,
   IconButton,
-  Chip,
-  CircularProgress,
   Paper,
   Container,
 } from '@mui/material';
+
 import {
   Upload as UploadIcon,
   Add as AddIcon,
-  Delete as DeleteIcon,
   Visibility as VisibilityIcon,
-  Folder as FolderIcon,
-  Inventory as InventoryIcon,
-  Refresh as RefreshIcon,
   Close as CloseIcon,
   Description as DescriptionIcon,
-  Download as DownloadIcon,
 } from '@mui/icons-material';
+
 import axiosService, { getBaseURL } from '../../helpers/axios';
-import TemplateUploadInstructions from './TemplateUploadInstructions';
+
+import ThemedLayout from '../layout/ThemedLayout';
+
+import CreateOSForm from './CreateOSForm';
+import UploadTemplate from './UploadTemplate';
+import BrowseTemplates from './BrowserTemplate';
 
 interface OS {
   id: string;
@@ -274,339 +267,175 @@ const TemplateManager: React.FC = () => {
   };
 
   const renderBrowseTab = () => (
-    <Box sx={{ mt: 3 }}>
-      <Box sx={{ display: 'flex', gap: 2, mb: 3, alignItems: 'flex-end' }}>
-        <FormControl sx={{ flex: 1 }}>
-          <InputLabel>Select Operating System</InputLabel>
-          <Select
-            value={selectedOS}
-            label="Select Operating System"
-            onChange={(e) => setSelectedOS(e.target.value)}
-          >
-            {osList.map((os) => (
-              <MenuItem key={os.id} value={os.id}>
-                {os.name} ({os.package_count} packages)
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <Button
-          variant="outlined"
-          startIcon={loading ? <CircularProgress size={16} /> : <RefreshIcon />}
-          onClick={fetchOSList}
-          disabled={loading}
-        >
-          Refresh
-        </Button>
-      </Box>
-
-      {selectedOS && (
-        <Box>
-          <Typography variant="h6" sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-            <FolderIcon />
-            Available Templates for {osList.find(os => os.id === selectedOS)?.name}
-          </Typography>
-          
-          {loading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-              <CircularProgress />
-            </Box>
-          ) : packages.length > 0 ? (
-            <Grid container spacing={2}>
-              {packages.map((pkg) => (
-                <Grid item xs={12} md={6} lg={4} key={pkg.id}>
-                  <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                    <CardContent sx={{ flex: 1 }}>
-                      <Typography variant="h6" component="h3" gutterBottom>
-                        {pkg.display_name}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                        {pkg.description}
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <Typography variant="caption">
-                          <strong>Default Version:</strong> {pkg.default_version}
-                        </Typography>
-                        <Box>
-                          <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
-                            <strong>Versions:</strong>
-                          </Typography>
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                            {pkg.version_options.map((version) => (
-                              <Chip key={version} label={version} size="small" />
-                            ))}
-                          </Box>
-                        </Box>
-                        <Typography variant="caption">
-                          <strong>File:</strong> {pkg.filename}
-                        </Typography>
-                        {pkg.error && (
-                          <Alert severity="error" sx={{ mt: 1 }}>
-                            {pkg.error}
-                          </Alert>
-                        )}
-                      </Box>
-                    </CardContent>
-                    <CardActions>
-                      <IconButton 
-                        size="small" 
-                        color="primary"
-                        onClick={() => viewTemplate(selectedOS, pkg.id)}
-                        title="View template"
-                      >
-                        <VisibilityIcon />
-                      </IconButton>
-                      <IconButton 
-                        size="small" 
-                        color="success"
-                        onClick={() => downloadTemplate(selectedOS, pkg.id, pkg.filename)}
-                        title="Download template"
-                      >
-                        <DownloadIcon />
-                      </IconButton>
-                      <IconButton 
-                        size="small" 
-                        color="error"
-                        onClick={() => deleteTemplate(selectedOS, pkg.id)}
-                        title="Delete template"
-                      >
-                        <DeleteIcon />
-                      </IconButton>
-                    </CardActions>
-                  </Card>
-                </Grid>
-              ))}
-            </Grid>
-          ) : (
-            <Box sx={{ textAlign: 'center', py: 8 }}>
-              <InventoryIcon sx={{ fontSize: 64, color: 'text.disabled', mb: 2 }} />
-              <Typography variant="h6" color="text.secondary">
-                No templates found for this OS
-              </Typography>
-            </Box>
-          )}
-        </Box>
-      )}
-    </Box>
+    <BrowseTemplates
+      selectedOS={selectedOS}
+      setSelectedOS={setSelectedOS}
+      osList={osList}
+      packages={packages}
+      loading={loading}
+      fetchOSList={fetchOSList}
+      viewTemplate={viewTemplate}
+      downloadTemplate={downloadTemplate}
+      deleteTemplate={deleteTemplate}
+    />
   );
 
   const renderUploadTab = () => (
-    <Box sx={{ mt: 3, maxWidth: 600 }}>
-      <Typography variant="h6" sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <UploadIcon />
-        Upload New Template
-      </Typography>
-      <TemplateUploadInstructions />
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <TextField
-          type="file"
-          label="Select Template File"
-          InputLabelProps={{ shrink: true }}
-          inputProps={{ accept: '.json' }}
-          onChange={(e) => {
-            const target = e.target as HTMLInputElement;
-            setUploadFile(target.files?.[0] || null);
-          }}
-          helperText={uploadFile ? `Selected: ${uploadFile.name}` : 'Choose a JSON template file'}
-        />
-        
-        <FormControl>
-          <InputLabel>Target Operating System</InputLabel>
-          <Select
-            value={uploadOS}
-            label="Target Operating System"
-            onChange={(e) => setUploadOS(e.target.value)}
-          >
-            {osList.map((os) => (
-              <MenuItem key={os.id} value={os.id}>
-                {os.name}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        
-        <Button
-          variant="contained"
-          startIcon={loading ? <CircularProgress size={16} /> : <UploadIcon />}
-          onClick={handleFileUpload}
-          disabled={loading || !uploadFile || !uploadOS}
-          size="large"
-        >
-          {loading ? 'Uploading...' : 'Upload Template'}
-        </Button>
-      </Box>
-    </Box>
+    <UploadTemplate
+      osList={osList}
+      uploadFile={uploadFile}
+      uploadOS={uploadOS}
+      setUploadFile={setUploadFile}
+      setUploadOS={setUploadOS}
+      handleFileUpload={handleFileUpload}
+      loading={loading}
+    />
   );
 
   const renderCreateOSTab = () => (
-    <Box sx={{ mt: 3, maxWidth: 600 }}>
-      <Typography variant="h6" sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <AddIcon />
-        Create New OS Directory
-      </Typography>
-      
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <TextField
-          label="OS ID"
-          required
-          value={newOSId}
-          onChange={(e) => setNewOSId(e.target.value)}
-          placeholder="e.g., ubuntu-22.04"
-          helperText="Used as the directory name and unique identifier"
-        />
-        
-        <TextField
-          label="OS Display Name"
-          value={newOSName}
-          onChange={(e) => setNewOSName(e.target.value)}
-          placeholder="e.g., Ubuntu 22.04 LTS"
-          helperText="Optional: Human-readable name (defaults to OS ID)"
-        />
-        
-        <Button
-          variant="contained"
-          color="success"
-          startIcon={loading ? <CircularProgress size={16} /> : <AddIcon />}
-          onClick={handleCreateOS}
-          disabled={loading || !newOSId}
-          size="large"
-        >
-          {loading ? 'Creating...' : 'Create OS Directory'}
-        </Button>
-      </Box>
-    </Box>
+    <CreateOSForm
+      newOSId={newOSId}
+      newOSName={newOSName}
+      setNewOSId={setNewOSId}
+      setNewOSName={setNewOSName}
+      handleCreateOS={handleCreateOS}
+      loading={loading}
+    />
   );
 
+
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'grey.50' }}>
-      <Container maxWidth="xl" sx={{ py: 4 }}>
-        <Paper sx={{ p: 3 }}>
-          {/* Message */}
-          {message && (
-            <Alert 
-              severity={message.type} 
-              onClose={() => setMessage(null)}
-              sx={{ mb: 3 }}
-            >
-              {message.text}
-            </Alert>
-          )}
-
-          {/* Tabs */}
-          <Tabs 
-            value={activeTab} 
-            onChange={(_, newValue) => setActiveTab(newValue)}
-            sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}
-          >
-            <Tab 
-              icon={<VisibilityIcon />} 
-              label="Browse Templates" 
-              iconPosition="start"
-            />
-            <Tab 
-              icon={<UploadIcon />} 
-              label="Upload Template" 
-              iconPosition="start"
-            />
-            <Tab 
-              icon={<AddIcon />} 
-              label="Create OS" 
-              iconPosition="start"
-            />
-          </Tabs>
-
-          {/* Tab Content */}
-          {activeTab === 0 && renderBrowseTab()}
-          {activeTab === 1 && renderUploadTab()}
-          {activeTab === 2 && renderCreateOSTab()}
-        </Paper>
-
-        {/* Template Details Dialog */}
-        <Dialog 
-          open={!!selectedTemplate} 
-          onClose={() => setSelectedTemplate(null)}
-          maxWidth="md"
-          fullWidth
-        >
-          <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <DescriptionIcon />
-              Template Details: {selectedTemplate?.package}
-            </Box>
-            <IconButton onClick={() => setSelectedTemplate(null)}>
-              <CloseIcon />
-            </IconButton>
-          </DialogTitle>
-          
-          <DialogContent>
-            {selectedTemplate && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <Card variant="outlined">
-                  <CardContent>
-                    <Typography variant="h6" gutterBottom>
-                      Basic Information
-                    </Typography>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <Typography variant="body2">
-                        <strong>Display Name:</strong> {selectedTemplate.content.display_name || 'N/A'}
-                      </Typography>
-                      <Typography variant="body2">
-                        <strong>Description:</strong> {selectedTemplate.content.description || 'N/A'}
-                      </Typography>
-                      <Typography variant="body2">
-                        <strong>Available Versions:</strong> {selectedTemplate.content.version_options?.join(', ') || 'N/A'}
-                      </Typography>
-                    </Box>
-                  </CardContent>
-                </Card>
-                
-                <Card variant="outlined">
-                  <CardContent>
-                    <Typography variant="h6" gutterBottom>
-                      Installation Steps
-                    </Typography>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      {selectedTemplate.content.steps.map((step, index) => (
-                        <Paper key={index} variant="outlined" sx={{ p: 2 }}>
-                          {step.comment && (
-                            <Typography 
-                              variant="body2" 
-                              color="primary" 
-                              sx={{ mb: 1, fontWeight: 'medium' }}
-                            >
-                              # {step.comment}
-                            </Typography>
-                          )}
-                          {step.cmd && (
-                            <Paper 
-                              sx={{ 
-                                p: 1.5, 
-                                bgcolor: 'grey.900', 
-                                color: 'success.light',
-                                fontFamily: 'monospace',
-                                fontSize: '0.875rem'
-                              }}
-                            >
-                              {step.cmd}
-                            </Paper>
-                          )}
-                        </Paper>
-                      ))}
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Box>
+    <ThemedLayout>
+      <Box sx={{ minHeight: '100vh', bgcolor: 'inherit' }}>
+        <Container maxWidth="xl" sx={{ py: 4 }}>
+          <Paper sx={{ p: 3 }}>
+            {/* Message */}
+            {message && (
+              <Alert 
+                severity={message.type} 
+                onClose={() => setMessage(null)}
+                sx={{ mb: 3 }}
+              >
+                {message.text}
+              </Alert>
             )}
-          </DialogContent>
-          
-          <DialogActions>
-            <Button onClick={() => setSelectedTemplate(null)}>
-              Close
-            </Button>
-          </DialogActions>
-        </Dialog>
-      </Container>
-    </Box>
+
+            {/* Tabs */}
+            <Tabs 
+              value={activeTab} 
+              onChange={(_, newValue) => setActiveTab(newValue)}
+              sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}
+            >
+              <Tab 
+                icon={<VisibilityIcon />} 
+                label="Browse Templates" 
+                iconPosition="start"
+              />
+              <Tab 
+                icon={<UploadIcon />} 
+                label="Upload Template" 
+                iconPosition="start"
+              />
+              <Tab 
+                icon={<AddIcon />} 
+                label="Create OS" 
+                iconPosition="start"
+              />
+            </Tabs>
+
+            {/* Tab Content */}
+            {activeTab === 0 && renderBrowseTab()}
+            {activeTab === 1 && renderUploadTab()}
+            {activeTab === 2 && renderCreateOSTab()}
+          </Paper>
+
+          {/* Template Details Dialog */}
+          <Dialog 
+            open={!!selectedTemplate} 
+            onClose={() => setSelectedTemplate(null)}
+            maxWidth="md"
+            fullWidth
+          >
+            <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DescriptionIcon />
+                Template Details: {selectedTemplate?.package}
+              </Box>
+              <IconButton onClick={() => setSelectedTemplate(null)}>
+                <CloseIcon />
+              </IconButton>
+            </DialogTitle>
+            
+            <DialogContent>
+              {selectedTemplate && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <Card variant="outlined">
+                    <CardContent>
+                      <Typography variant="h6" gutterBottom>
+                        Basic Information
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Typography variant="body2">
+                          <strong>Display Name:</strong> {selectedTemplate.content.display_name || 'N/A'}
+                        </Typography>
+                        <Typography variant="body2">
+                          <strong>Description:</strong> {selectedTemplate.content.description || 'N/A'}
+                        </Typography>
+                        <Typography variant="body2">
+                          <strong>Available Versions:</strong> {selectedTemplate.content.version_options?.join(', ') || 'N/A'}
+                        </Typography>
+                      </Box>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card variant="outlined">
+                    <CardContent>
+                      <Typography variant="h6" gutterBottom>
+                        Installation Steps
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        {selectedTemplate.content.steps.map((step, index) => (
+                          <Paper key={index} variant="outlined" sx={{ p: 2 }}>
+                            {step.comment && (
+                              <Typography 
+                                variant="body2" 
+                                color="primary" 
+                                sx={{ mb: 1, fontWeight: 'medium' }}
+                              >
+                                # {step.comment}
+                              </Typography>
+                            )}
+                            {step.cmd && (
+                              <Paper 
+                                sx={{ 
+                                  p: 1.5, 
+                                  bgcolor: 'grey.900', 
+                                  color: 'success.light',
+                                  fontFamily: 'monospace',
+                                  fontSize: '0.875rem'
+                                }}
+                              >
+                                {step.cmd}
+                              </Paper>
+                            )}
+                          </Paper>
+                        ))}
+                      </Box>
+                    </CardContent>
+                  </Card>
+                </Box>
+              )}
+            </DialogContent>
+            
+            <DialogActions>
+              <Button onClick={() => setSelectedTemplate(null)}>
+                Close
+              </Button>
+            </DialogActions>
+          </Dialog>
+        </Container>
+      </Box>
+    </ThemedLayout>
   );
 };
 
