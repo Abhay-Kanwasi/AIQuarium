@@ -353,7 +353,7 @@ const LandingPage: React.FC = () => {
                         size="small" 
                         variant="contained" 
                         href={tool.link}
-                        target="_blank"
+                        
                         rel="noopener noreferrer"
                       >
                         Open
@@ -521,7 +521,7 @@ const LandingPage: React.FC = () => {
               <Button 
                 variant="contained" 
                 href={selectedTool.link}
-                target="_blank"
+                
                 rel="noopener noreferrer"
               >
                 Open Tool
