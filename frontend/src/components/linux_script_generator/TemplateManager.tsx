@@ -132,7 +132,7 @@ const TemplateManager: React.FC = () => {
   const fetchPackages = async (osId: string) => {
     try {
       setLoading(true);
-      const response = await axiosService.get<PackageListResponse>(`${getBaseURL()}/ai/linux-script-generator/linux/packages/`, {
+      const response = await axiosService.get<PackageListResponse>(`${getBaseURL()}/ai/linux-script-generator/packages`, {
         params: { os: osId }
       });
       setPackages(response.data?.packages || []);
