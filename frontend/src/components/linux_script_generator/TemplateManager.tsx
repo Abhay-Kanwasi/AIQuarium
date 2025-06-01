@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Box,
   Card,
-  CardContent,
+  CardContent,  
   CardActions,
   Typography,
   Button,
@@ -120,14 +120,11 @@ const TemplateManager: React.FC = () => {
     try {
       setLoading(true);
       const response = await axiosService.get<OS[]>(`${getBaseURL()}/ai/linux/os/`);
-      if (response.data) {
-        const data = response.data;;
-        setOsList(data);
-      } else {
-        showMessage('error', 'Failed to fetch OS list');
-      }
+      setOsList(response.data || []);
     } catch (error) {
+      console.error('Error fetching OS list:', error);
       showMessage('error', 'Network error while fetching OS list');
+      setOsList([]);
     } finally {
       setLoading(false);
     }
@@ -136,17 +133,12 @@ const TemplateManager: React.FC = () => {
   const fetchPackages = async (osId: string) => {
     try {
       setLoading(true);
-       const response = await axiosService.get<PackageListResponse>(`${getBaseURL()}/ai/linux/packages/`, {
-          params: { os: osId }
-        });
-      if (response.data) {
-        const data = response.data.packages;
-        setPackages(data || []);
-      } else {
-        showMessage('error', `Failed to fetch packages for ${osId}`);
-        setPackages([]);
-      }
+      const response = await axiosService.get<PackageListResponse>(`${getBaseURL()}/ai/linux/packages/`, {
+        params: { os: osId }
+      });
+      setPackages(response.data?.packages || []);
     } catch (error) {
+      console.error('Error fetching packages:', error);
       showMessage('error', 'Network error while fetching packages');
       setPackages([]);
     } finally {
@@ -166,25 +158,25 @@ const TemplateManager: React.FC = () => {
 
     try {
       setLoading(true);
-      const response = axiosService.post(`${getBaseURL()}/templates/upload/`, formData)
-
-      if (response.data) {
-        const data = await response.data();
-        showMessage('success', `Template uploaded successfully: ${data.package_name}`);
-        setUploadFile(null);
-        setUploadOS('');
-        
-        // Refresh data
-        await fetchOSList();
-        if (selectedOS === uploadOS) {
-          await fetchPackages(uploadOS);
-        }
-      } else {
-        const errorData = await response.data();
-        showMessage('error', errorData.error || 'Upload failed');
+      const response = await axiosService.post(`${getBaseURL()}/ai/templates/upload/`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      showMessage('success', `Template uploaded successfully: ${response.data.package_name}`);
+      setUploadFile(null);
+      setUploadOS('');
+      
+      // Refresh data
+      await fetchOSList();
+      if (selectedOS === uploadOS) {
+        await fetchPackages(uploadOS);
       }
-    } catch (error) {
-      showMessage('error', 'Network error during upload');
+    } catch (error: any) {
+      console.error('Error uploading template:', error);
+      const errorMessage = error.response?.data?.error || 'Upload failed';
+      showMessage('error', errorMessage);
     } finally {
       setLoading(false);
     }
@@ -198,31 +190,21 @@ const TemplateManager: React.FC = () => {
 
     try {
       setLoading(true);
-      const response = await fetch(`${API_BASE}/templates/os/create/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          os_id: newOSId,
-          os_name: newOSName || newOSId,
-        }),
+      const response = await axiosService.post(`${getBaseURL()}/ai/templates/os/create/`, {
+        os_id: newOSId,
+        os_name: newOSName || newOSId,
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        showMessage('success', `OS directory created: ${data.os_name}`);
-        setNewOSId('');
-        setNewOSName('');
-        
-        // Refresh OS list
-        await fetchOSList();
-      } else {
-        const errorData = await response.json();
-        showMessage('error', errorData.error || 'Failed to create OS');
-      }
-    } catch (error) {
-      showMessage('error', 'Network error while creating OS');
+      showMessage('success', `OS directory created: ${response.data.os_name}`);
+      setNewOSId('');
+      setNewOSName('');
+      
+      // Refresh OS list
+      await fetchOSList();
+    } catch (error: any) {
+      console.error('Error creating OS:', error);
+      const errorMessage = error.response?.data?.error || 'Failed to create OS';
+      showMessage('error', errorMessage);
     } finally {
       setLoading(false);
     }
@@ -230,18 +212,17 @@ const TemplateManager: React.FC = () => {
 
   const viewTemplate = async (osId: string, packageId: string) => {
     try {
-      const response = await fetch(`${API_BASE}/templates/details/?os=${osId}&package=${packageId}`);
-      if (response.ok) {
-        const data = await response.json();
-        setSelectedTemplate({
-          os: osId,
-          package: packageId,
-          content: data.content
-        });
-      } else {
-        showMessage('error', 'Failed to load template details');
-      }
+      const response = await axiosService.get(`${getBaseURL()}/ai/templates/details/`, {
+        params: { os: osId, package: packageId }
+      });
+      
+      setSelectedTemplate({
+        os: osId,
+        package: packageId,
+        content: response.data.content
+      });
     } catch (error) {
+      console.error('Error loading template:', error);
       showMessage('error', 'Network error while loading template');
     }
   };
@@ -252,45 +233,43 @@ const TemplateManager: React.FC = () => {
     }
 
     try {
-      const response = await fetch(`${API_BASE}/templates/delete/?os=${osId}&package=${packageId}`, {
-        method: 'DELETE',
+      await axiosService.delete(`${getBaseURL()}/ai/templates/delete/`, {
+        params: { os: osId, package: packageId }
       });
 
-      if (response.ok) {
-        showMessage('success', `Template ${packageId} deleted successfully`);
-        
-        // Refresh data
-        await fetchOSList();
-        if (selectedOS === osId) {
-          await fetchPackages(osId);
-        }
-      } else {
-        const errorData = await response.json();
-        showMessage('error', errorData.error || 'Failed to delete template');
+      showMessage('success', `Template ${packageId} deleted successfully`);
+      
+      // Refresh data
+      await fetchOSList();
+      if (selectedOS === osId) {
+        await fetchPackages(osId);
       }
-    } catch (error) {
-      showMessage('error', 'Network error while deleting template');
+    } catch (error: any) {
+      console.error('Error deleting template:', error);
+      const errorMessage = error.response?.data?.error || 'Failed to delete template';
+      showMessage('error', errorMessage);
     }
   };
 
   const downloadTemplate = async (osId: string, packageId: string, filename: string) => {
     try {
-      const response = await fetch(`${API_BASE}/templates/download/?os=${osId}&package=${packageId}`);
-      if (response.ok) {
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-        showMessage('success', `Template ${filename} downloaded successfully`);
-      } else {
-        showMessage('error', 'Failed to download template');
-      }
+      const response = await axiosService.get(`${getBaseURL()}/ai/templates/download/`, {
+        params: { os: osId, package: packageId },
+        responseType: 'blob'
+      });
+      
+      const blob = new Blob([response.data]);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      showMessage('success', `Template ${filename} downloaded successfully`);
     } catch (error) {
+      console.error('Error downloading template:', error);
       showMessage('error', 'Network error while downloading template');
     }
   };

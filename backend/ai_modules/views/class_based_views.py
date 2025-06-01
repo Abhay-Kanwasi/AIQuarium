@@ -308,21 +308,15 @@ class OSCreateView(APIView):
             os_dir = os.path.join(TEMPLATES_BASE_DIR, os_id)
             os.makedirs(os_dir, exist_ok=True)
             
-            # Create a metadata file for the OS
-            metadata_path = os.path.join(os_dir, '.os_info.yaml')
             metadata = {
                 'id': os_id,
                 'name': os_name,
+                'message': 'OS directory created successfully',
                 'created_at': str(os.path.getctime(os_dir)) if os.path.exists(os_dir) else None
             }
             
-            with open(metadata_path, 'w') as f:
-                yaml.dump(metadata, f)
-            
             return Response({
-                "message": "OS directory created successfully",
-                "os_id": os_id,
-                "os_name": os_name
+                "metadata": metadata
             }, status=status.HTTP_201_CREATED)
             
         except Exception as e:

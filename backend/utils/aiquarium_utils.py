@@ -206,12 +206,12 @@ def generate_ai_script(os_id: str, packages: List[Dict]) -> str:
         # Return a fallback script in case of API failure
         return f"""#!/usr/bin/env bash
 
-# Error: Failed to generate script using AI engine
-# Error details: {str(e)}
+                    # Error: Failed to generate script using AI engine
+                    # Error details: {str(e)}
 
-echo "Error: Failed to generate installation script. Please try again or use the stable engine."
-exit 1
-"""
+                    echo "Error: Failed to generate installation script. Please try again or use the stable engine."
+                    exit 1
+                """
 
 def get_available_packages(os_id: str) -> List[Dict]:
     """
