@@ -22,7 +22,7 @@ import {
   Lock as LockIcon,
   AutoAwesome
 } from '@mui/icons-material';
-
+import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import HeaderBar from '../../components/header/Header';
 import { getBaseURL } from '../../helpers/axios';
 
@@ -38,6 +38,9 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showError, setShowError] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   
   // Detect system preference for dark mode
   const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
@@ -79,6 +82,46 @@ const Login: React.FC = () => {
         }
       });
   }
+
+    const handleGoogleSuccess = async (credentialResponse: any) => {
+        if (!credentialResponse?.credential) {
+            setError('Google login failed. Please try again.');
+            return;
+        }
+
+        setGoogleLoading(true);
+        setError('');
+
+        try {
+            const response = await axios.post(`${getBaseURL()}/account/api/auth/google/`, {
+                token: credentialResponse.credential
+            });
+            console.log(response)
+
+            localStorage.setItem("auth", JSON.stringify({
+                access: response.data.access,
+                refresh: response.data.refresh,
+                user: response.data.user,
+            }));
+
+            setGoogleLoading(false);
+            navigate("/dashboard");
+            
+        } catch (err: any) {
+            console.log(err);
+            if (err.response?.data?.error) {
+                setError(Array.isArray(err.response.data.error) ? err.response.data.error[0] : err.response.data.error);
+            } else {
+                setError('Google login failed. Please try again.');
+            }
+            setGoogleLoading(false);
+        }
+    };
+
+  const handleGoogleError = () => {
+      setError('Google login failed. Please try again.');
+      setGoogleLoading(false);
+  };
 
   const handleSignup = () => {
     navigate("/register");
@@ -156,7 +199,6 @@ const Login: React.FC = () => {
                     <AutoAwesome sx={{ fontSize: 40, color: mode === 'light' ? '#2563eb' : '#60a5fa' }} />
                   </Box>
                 </Box>
-
                 <Typography 
                   variant="h4" 
                   align="center" 
@@ -172,7 +214,7 @@ const Login: React.FC = () => {
                 >
                   Welcome Back
                 </Typography>
-
+                <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
                 <Typography 
                   variant="body1" 
                   color="text.secondary" 
@@ -181,7 +223,7 @@ const Login: React.FC = () => {
                 >
                   Sign in to access your AI tools and workspace
                 </Typography>
-
+                
                 <form onSubmit={handleSubmit}>
                   <TextField
                     fullWidth
@@ -280,7 +322,20 @@ const Login: React.FC = () => {
                     </Button>
                   </Box>
                 </form>
-
+                <Box sx={{ mb: 3 }}>
+                            <GoogleLogin
+                                onSuccess={handleGoogleSuccess}
+                                onError={handleGoogleError}
+                                useOneTap={false}
+                                theme="outline"
+                                size="large"
+                                text="continue_with"
+                                shape="rectangular"
+                                width="100%"
+                                logo_alignment="left"
+                            />
+                        </Box>
+                </GoogleOAuthProvider>
                 <Box 
                   sx={{ 
                     display: 'flex', 
