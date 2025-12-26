@@ -8,6 +8,7 @@ from scripts.summarizer import summarize_text
 # Function based views
 @api_view(['POST'])
 def text_summarizer(request):
+    print(request.user)
     try:
         summary = summarize_text(request.data)
     except ValueError as bad:

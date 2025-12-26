@@ -1,6 +1,6 @@
 import requests
 
-API_URL = "https://api-inference.huggingface.co/models/facebook/bart-large-cnn"
+API_URL = "https://router.huggingface.co/models/facebook/bart-large-cnn"
 headers = {"Authorization": "Bearer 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"}
 
 

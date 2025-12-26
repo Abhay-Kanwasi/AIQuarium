@@ -10,15 +10,16 @@ from django.contrib.auth.hashers import check_password
 from django.contrib.auth.password_validation import validate_password, get_default_password_validators
 
 from rest_framework import status
+from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
+from rest_framework_simplejwt.exceptions import InvalidToken
 
 from ..utils.WebUtil import *
 from ..dao.loggingservice import logging_service
 from ..models import Tenant, CustomUser
-from ..serializers.loginSerializer import LoginSerializer
+from ..serializers.loginSerializer import LoginSerializer, GoogleLoginSerializer
 from ..serializers.tenantSerializer import TenantSerializer
 from ..serializers.userSerializer import UserSerializer
 
@@ -84,7 +85,7 @@ def register(request):
             return JsonResponse({
                 'success': [_('Registration successful; check your email to activate the account.')]
             }, status=status.HTTP_201_CREATED)
-    except DatabaseError as e:
+    except DatabaseError:
         logger.error("Database error during registration", exc_info=True)
         return JsonResponse({'error': _('User creation failed.')}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -214,3 +215,34 @@ def forgetPassword(request):
     user.set_password(new_password)
     user.save()
     return Response({'success': _('Password changed successfully.')}, status=status.HTTP_200_OK)
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def google_login(request):
+    try:
+        serializer = GoogleLoginSerializer(data=request.data)
+        if serializer.is_valid():
+            user = serializer.save()
+            
+            # Generate JWT tokens (same as your regular login)
+            refresh = RefreshToken.for_user(user)
+            access_token = refresh.access_token
+            
+            return Response({
+                'access': str(access_token),
+                'refresh': str(refresh),
+                'user': {
+                    'id': user.id,
+                    'email': user.email,
+                    'first_name': user.first_name,
+                    'last_name': user.last_name,
+                }
+            }, status=status.HTTP_200_OK)
+        else:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            
+    except Exception as e:
+        logger.error(f"Google login error: {str(e)}", exc_info=True)
+        return Response({
+            'error': ['An unexpected error occurred during Google login.']
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

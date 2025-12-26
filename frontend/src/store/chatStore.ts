@@ -15,7 +15,7 @@ export const useChatStore = create<ChatStore>((set) => ({
   isLoading: false,
   error: null,
   settings: {
-    model: 'deepseek-r1-distill-llama-70b',
+    model: 'llama-3.1-8b-instant',
     temperature: 0.7,
     maxTokens: 800,
     stream: false,

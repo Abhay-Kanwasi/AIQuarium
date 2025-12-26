@@ -22,7 +22,7 @@ def clean_response(response_text: str) -> str:
 
 # Configuration from environment variables
 HUGGINGFACE_INFERENCE_URL = settings.HUGGINGFACE_INFERENCE_URL
-HF_API_KEY = settings.HF_API_KEY
+HUGGINGFACE_API_TOKEN = settings.HUGGINGFACE_API_TOKEN
 GROQ_API_KEY = settings.GROQ_API_KEY
 BLOG_HF_MODEL_ID = settings.BLOG_HF_MODEL_ID
 
@@ -92,7 +92,7 @@ def sanitize_script(script: str) -> str:
 
 def call_groq_api(system_prompt: str, user_prompt: str) -> str:
     """
-    Call Groq API to generate script content.
+    Call Groq API to generate script content with automatic fallback.
     """
     if not GROQ_API_KEY:
         raise Exception("GROQ_API_KEY not configured")
@@ -103,53 +103,77 @@ def call_groq_api(system_prompt: str, user_prompt: str) -> str:
         "Content-Type": "application/json"
     }
     
+    FALLBACK_MODELS = ["llama-3.1-8b-instant", "qwen/qwen3-32b", "openai/gpt-oss-20b"]
+    
+    for model in FALLBACK_MODELS:
+        payload = {
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt}
+            ],
+            "model": model,
+            "max_tokens": 2048,
+            "temperature": 0.5
+        }
+        
+        try:
+            response = requests.post(url, headers=headers, json=payload, timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                return data["choices"][0]["message"]["content"]
+            
+            # Check if model is decommissioned
+            try:
+                err = response.json().get("error", {})
+                if err.get("code") == "model_decommissioned" or "decommissioned" in err.get("message", "").lower():
+                    logger.warning(f"Model {model} decommissioned, trying next fallback...")
+                    continue  # Try next fallback
+            except Exception:
+                pass
+            
+            # If other error and it's the last model, raise it
+            if model == FALLBACK_MODELS[-1]:
+                response.raise_for_status()
+                raise Exception(f"Unexpected Groq API response format")
+            continue
+            
+        except requests.exceptions.RequestException as e:
+            if model == FALLBACK_MODELS[-1]:
+                logger.error(f"Groq API request failed: {e}")
+                raise Exception(f"Groq API request failed: {e}")
+            logger.warning(f"Model {model} failed, trying next fallback...")
+            continue
+        except KeyError as e:
+            if model == FALLBACK_MODELS[-1]:
+                logger.error(f"Unexpected Groq API response format: {e}")
+                raise Exception(f"Unexpected Groq API response format")
+            continue
+    
+    raise Exception("All Groq models failed")
+
+def call_huggingface_api(system_prompt: str, user_prompt: str) -> str:
+    """
+    Call HuggingFace API to generate script content using new router API.
+    """
+    if not HUGGINGFACE_API_TOKEN:
+        raise Exception("HUGGINGFACE_API_TOKEN not configured")
+    
+    # New router API uses OpenAI-compatible format
+    url = "https://router.huggingface.co/v1/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {HUGGINGFACE_API_TOKEN}",
+        "Content-Type": "application/json"
+    }
+    
     payload = {
+        "model": "meta-llama/Llama-3.3-70B-Instruct",  # Using a free model available on router
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt}
         ],
-        "model": "llama3-70b-8192",
-        "max_tokens": 2048,
-        "temperature": 0.5
-    }
-    
-    try:
-        response = requests.post(url, headers=headers, json=payload, timeout=30)
-        response.raise_for_status()
-        data = response.json()
-        return data["choices"][0]["message"]["content"]
-    except requests.exceptions.RequestException as e:
-        logger.error(f"Groq API request failed: {e}")
-        raise Exception(f"Groq API request failed: {e}")
-    except KeyError as e:
-        logger.error(f"Unexpected Groq API response format: {e}")
-        raise Exception(f"Unexpected Groq API response format")
-
-def call_huggingface_api(system_prompt: str, user_prompt: str) -> str:
-    """
-    Call HuggingFace API to generate script content.
-    """
-    if not HF_API_KEY:
-        raise Exception("HF_API_KEY not configured")
-    
-    # Use inference API or your custom endpoint
-    url = HUGGINGFACE_INFERENCE_URL or f"https://api-inference.huggingface.co/models/{BLOG_HF_MODEL_ID}"
-    headers = {
-        "Authorization": f"Bearer {HF_API_KEY}",
-        "Content-Type": "application/json"
-    }
-    
-    # Format prompt for HuggingFace model
-    formatted_prompt = f"<s>[INST] {system_prompt}\n\n{user_prompt} [/INST]"
-    
-    payload = {
-        "inputs": formatted_prompt,
-        "parameters": {
-            "max_new_tokens": 2048,
-            "temperature": 0.5,
-            "top_p": 0.9,
-            "do_sample": True
-        }
+        "temperature": 0.5,
+        "max_tokens": 2048
     }
     
     try:
@@ -157,11 +181,9 @@ def call_huggingface_api(system_prompt: str, user_prompt: str) -> str:
         response.raise_for_status()
         data = response.json()
         
-        # Handle different response formats
-        if isinstance(data, list) and len(data) > 0:
-            return data[0].get("generated_text", "").replace(formatted_prompt, "").strip()
-        elif isinstance(data, dict) and "generated_text" in data:
-            return data["generated_text"].replace(formatted_prompt, "").strip()
+        # OpenAI-compatible response format
+        if "choices" in data and len(data["choices"]) > 0:
+            return data["choices"][0].get("message", {}).get("content", "")
         else:
             raise Exception("Unexpected HuggingFace API response format")
             
@@ -197,7 +219,7 @@ def generate_ai_script(os_id: str, packages: List[Dict]) -> str:
         if GROQ_API_KEY:
             logger.info("Using Groq API for script generation")
             generated_text = call_groq_api(system_prompt, user_prompt)
-        elif HF_API_KEY:
+        elif HUGGINGFACE_API_TOKEN:
             logger.info("Using HuggingFace API for script generation")
             generated_text = call_huggingface_api(system_prompt, user_prompt)
         else:

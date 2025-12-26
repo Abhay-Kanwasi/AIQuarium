@@ -6,6 +6,31 @@ export function getBaseURL() {
     return API_BASE_URL;
 }
 
+export interface GoogleLoginResponse {
+  access: string;
+  refresh: string;
+  user: {
+    id: number;
+    email: string;
+    first_name: string;
+    last_name: string;
+  };
+}
+
+export const googleLogin = async (token: string): Promise<GoogleLoginResponse> => {
+  try {
+    const response = await axios.post(`${API_BASE_URL}/api/auth/google/`, {
+      token: token
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response) {
+      throw new Error(error.response.data.error?.[0] || 'Google login failed');
+    }
+    throw new Error('Network error occurred');
+  }
+};
+
 const axiosService = axios.create({
   baseURL: getBaseURL(),
   headers: {

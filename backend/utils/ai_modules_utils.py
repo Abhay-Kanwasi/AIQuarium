@@ -20,56 +20,95 @@ def generate_with_groq(topic, tone):
         End with a strong conclusion.
     """
 
+    FALLBACK_MODELS = ["llama-3.1-8b-instant", "qwen/qwen3-32b", "openai/gpt-oss-20b"]
+    
     with httpx.Client(timeout=60.0) as client:
-        response = client.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {settings.GROQ_API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": "llama3-70b-8192",
-                "messages": [
-                    {"role": "system", "content": "You are an expert blog writer."},
-                    {"role": "user", "content": prompt}
-                ],
-                "temperature": 0.7,
-                "max_tokens": 2000
-            }
-        )
+        for model in FALLBACK_MODELS:
+            try:
+                response = client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {settings.GROQ_API_KEY}",
+                        "Content-Type": "application/json"
+                    },
+                    json={
+                        "model": model,
+                        "messages": [
+                            {"role": "system", "content": "You are an expert blog writer."},
+                            {"role": "user", "content": prompt}
+                        ],
+                        "temperature": 0.7,
+                        "max_tokens": 2000
+                    }
+                )
 
-    if response.status_code != 200:
-        raise Exception("Error from Groq API: " + response.text)
+                if response.status_code == 200:
+                    result = response.json()
+                    return result["choices"][0]["message"]["content"]
+                
+                # Check if model is decommissioned
+                try:
+                    err = response.json().get("error", {})
+                    if err.get("code") == "model_decommissioned" or "decommissioned" in err.get("message", "").lower():
+                        continue  # Try next fallback
+                except Exception:
+                    pass
+                
+                # If other error, raise it
+                raise Exception("Error from Groq API: " + response.text)
+            except Exception as e:
+                if model == FALLBACK_MODELS[-1]:  # Last fallback
+                    raise Exception(f"All Groq models failed: {str(e)}")
+                continue
 
-    result = response.json()
-    return result["choices"][0]["message"]["content"]
+    raise Exception("All Groq models failed")
 
 def generate_with_huggingface(topic, tone):
     try:
-        if not settings.HF_API_KEY:
+        if not settings.HUGGINGFACE_API_TOKEN:
             raise Exception("Hugging Face API key not configured")
 
-        prompt = f"""<s>[INST] Write a well-structured blog post about {topic} in a {tone} tone.
+        # Use OpenAI-style message format for the new router API
+        system_message = "You are an expert blog writer."
+        user_message = f"""Write a well-structured, engaging, and informative blog post about {topic} in a {tone} tone.
 
         The blog should include:
-        - An attention-grabbing introduction
-        - Structured body with headings
-        - Insights or tips
-        - A strong conclusion [/INST]</s>
+        - A compelling hook that grabs attention
+        - Well-structured body with headings
+        - Insights, advice, or takeaways
+        - Real-world examples or storytelling
+        - A strong conclusion
         """
 
         with httpx.Client(timeout=60.0) as client:
+            # New router API uses OpenAI-compatible format: /v1/chat/completions
             response = client.post(
-                f"https://api-inference.huggingface.co/models/{settings.BLOG_HF_MODEL_ID}",
-                headers={"Authorization": f"Bearer {settings.HF_API_KEY}"},
-                json={"inputs": prompt, "parameters": {"max_new_tokens": 2000, "temperature": 0.7}}
+                "https://router.huggingface.co/v1/chat/completions",
+                headers={"Authorization": f"Bearer {settings.HUGGINGFACE_API_TOKEN}"},
+                json={
+                    "model": "meta-llama/Llama-3.3-70B-Instruct",  # Using a free model available on router
+                    "messages": [
+                        {"role": "system", "content": system_message},
+                        {"role": "user", "content": user_message}
+                    ],
+                    "temperature": 0.7,
+                    "max_tokens": 2000
+                }
             )
 
         if response.status_code != 200:
             raise Exception("Error from Hugging Face API: " + response.text)
 
         result = response.json()
-        blog_content = result[0].get("generated_text", str(result[0])) if isinstance(result, list) else result.get("generated_text", str(result))
-        return blog_content.split("[/INST]</s>")[-1].strip()
+        
+        # OpenAI-compatible response format
+        if "choices" in result and len(result["choices"]) > 0:
+            blog_content = result["choices"][0].get("message", {}).get("content", "")
+        else:
+            raise Exception(f"Unexpected HuggingFace response format: {result}")
+        
+        return blog_content.strip() if blog_content else ""
+        
     except Exception as error:
-        print(f'error {error}')
+        print(f'HuggingFace error: {error}')
+        raise  # Re-raise to propagate the error properly
