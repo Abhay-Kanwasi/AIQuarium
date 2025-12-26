@@ -22,7 +22,7 @@ class MessageSerializer(serializers.Serializer):
 
 class ChatRequestSerializer(serializers.Serializer):
     messages = MessageSerializer(many=True)
-    model = serializers.CharField(default="deepseek-r1-distill-llama-70b")
+    model = serializers.CharField(default="llama-3.1-8b-instant")
     temperature = serializers.FloatField(default=0.7)
     max_tokens = serializers.IntegerField(default=800)
     stream = serializers.BooleanField(default=False)

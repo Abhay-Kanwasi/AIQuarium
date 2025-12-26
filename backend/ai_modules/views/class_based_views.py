@@ -20,28 +20,29 @@ logger = logging.getLogger(__name__)
 
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
 MODELS = [
-            {
-                "value": "deepseek-r1-distill-llama-70b",
-                "label": "DeepSeek R1 Distill LLaMa 70B",
-                "description": "Balanced performance and efficiency"
-            },
-            {
-                "value": "llama-3.3-70b-versatile",
-                "label": "LLaMa 3.3 70B Versatile",
-                "description": "Versatile model with strong reasoning"
-            },
-            {
-                "value": "qwen-qwq-32b",
-                "label": "Qwen QWQ 32B",
-                "description": "General purpose assistant"
-            },
-            {
-                "value": "qwen-2.5-coder-32b", 
-                "label": "Qwen 2.5 Coder 32B",
-                "description": "Specialized for code generation"
-            }
-        ]
+    {
+        "value": "llama-3.1-8b-instant",
+        "label": "LLaMA 3.1 8B Instant",
+        "description": "Small, fast LLaMA-3 production model — good for free/dev usage"
+    },
+    {
+        "value": "qwen/qwen3-32b",
+        "label": "Qwen 3 32B",
+        "description": "Qwen3 32B — powerful multilingual reasoning model"
+    },
+    {
+        "value": "openai/gpt-oss-20b",
+        "label": "GPT-OSS 20B",
+        "description": "Open-weight GPT-OSS (20B) — cheaper open alternative"
+    },
+    {
+        "value": "groq/compound-mini",
+        "label": "Groq Compound Mini",
+        "description": "Small compound system; useful fallback"
+    }
+]
 MODEL_LOOKUP = {m["value"]: m for m in MODELS}
+FALLBACK_MODELS = ["llama-3.1-8b-instant", "qwen/qwen3-32b", "openai/gpt-oss-20b"]
 
 class AIModelListCreateView(generics.ListCreateAPIView):
     queryset = AIModel.objects.all()
