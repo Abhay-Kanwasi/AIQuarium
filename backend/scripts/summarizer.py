@@ -1,36 +1,35 @@
 import requests
 from django.conf import settings
 
-def summarize_text(payload: dict) -> str:
-    """
-    payload: {"text": "..."}
-    returns: summary string
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
 
-    Raises ValueError on bad input, requests.RequestException on HTTP errors.
-    """
-    text = payload.get("text", "")
-    if not isinstance(text, str) or not text.strip():
-        raise ValueError("`text` must be a non-empty string.")
+def summarize_text(text: str, max_words: int = 120):
+    payload = {
+        "model": "llama-3.1-8b-instant",
+        "messages": [
+            {"role": "system", "content": "You are a helpful summarization assistant."},
+            {
+                "role": "user",
+                "content": f"Summarize the following text in {max_words} words or less:\n\n{text}"
+            }
+        ],
+        "temperature": 0.3,
+        "max_tokens": 300
+    }
 
     headers = {
-        "Authorization": f"Bearer {settings.HUGGINGFACE_API_TOKEN}",
-        "Content-Type": "application/json",
-    }
-    body = {
-        "inputs": text,
-        "parameters": {
-            "max_length": 150,
-            "min_length": 30,
-            "do_sample": False,
-        },
+        "Authorization": f"Bearer {settings.GROQ_API_KEY}",
+        "Content-Type": "application/json"
     }
 
-    response = requests.post(settings.HUGGINGFACE_INFERENCE_URL, headers=headers, json=body, timeout=30)
-    response.raise_for_status()
+    response = requests.post(
+        GROQ_API_URL,
+        headers=headers,
+        json=payload,
+        timeout=30
+    )
 
-    # Hugging Face returns a list of dicts
-    data = response.json()
-    if not data or "summary_text" not in data[0]:
-        raise ValueError("Unexpected response format from Hugging Face API.")
+    if response.status_code != 200:
+        raise Exception(f"Groq error: {response.text}")
 
-    return data[0]["summary_text"]
+    return response.json()["choices"][0]["message"]["content"].strip()

@@ -65,8 +65,11 @@ class GoogleLoginSerializer(serializers.Serializer):
             user = User.objects.get(email=email)
         except User.DoesNotExist:
             # Create new user
+            # Use name or email part as account/tenant name
+            account_name = f"{first_name} {last_name}".strip() or email.split('@')[0]
             user = User.objects.create_user(
                 email=email,
+                accountname=account_name,
                 first_name=first_name,
                 last_name=last_name,
                 is_owner_admin=True,  # Adjust based on your logic

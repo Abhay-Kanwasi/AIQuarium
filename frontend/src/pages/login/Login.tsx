@@ -15,6 +15,7 @@ import {
   Container,
   CssBaseline,
   useMediaQuery,
+  Divider,
 } from '@mui/material';
 
 import {
@@ -41,7 +42,7 @@ const Login: React.FC = () => {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-  
+
   // Detect system preference for dark mode
   const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
   const [mode, setMode] = useState<ThemeMode>(prefersDarkMode ? 'dark' : 'light');
@@ -65,7 +66,7 @@ const Login: React.FC = () => {
       email: email,
       password: password
     };
-    
+
     axios
       .post(`${getBaseURL()}/account/api/login/`, data)
       .then((res) => {
@@ -83,50 +84,50 @@ const Login: React.FC = () => {
       });
   }
 
-    const handleGoogleSuccess = async (credentialResponse: any) => {
-        if (!credentialResponse?.credential) {
-            setError('Google login failed. Please try again.');
-            return;
-        }
+  const handleGoogleSuccess = async (credentialResponse: any) => {
+    if (!credentialResponse?.credential) {
+      setError('Google login failed. Please try again.');
+      return;
+    }
 
-        setGoogleLoading(true);
-        setError('');
+    setGoogleLoading(true);
+    setError('');
 
-        try {
-            const response = await axios.post(`${getBaseURL()}/account/api/auth/google/`, {
-                token: credentialResponse.credential
-            });
-            console.log(response)
+    try {
+      const response = await axios.post(`${getBaseURL()}/account/api/auth/google/`, {
+        token: credentialResponse.credential
+      });
+      console.log(response)
 
-            localStorage.setItem("auth", JSON.stringify({
-                access: response.data.access,
-                refresh: response.data.refresh,
-                user: response.data.user,
-            }));
+      localStorage.setItem("auth", JSON.stringify({
+        access: response.data.access,
+        refresh: response.data.refresh,
+        user: response.data.user,
+      }));
 
-            setGoogleLoading(false);
-            navigate("/dashboard");
-            
-        } catch (err: any) {
-            console.log(err);
-            if (err.response?.data?.error) {
-                setError(Array.isArray(err.response.data.error) ? err.response.data.error[0] : err.response.data.error);
-            } else {
-                setError('Google login failed. Please try again.');
-            }
-            setGoogleLoading(false);
-        }
-    };
+      setGoogleLoading(false);
+      navigate("/dashboard");
+
+    } catch (err: any) {
+      console.log(err);
+      if (err.response?.data?.error) {
+        setError(Array.isArray(err.response.data.error) ? err.response.data.error[0] : err.response.data.error);
+      } else {
+        setError('Google login failed. Please try again.');
+      }
+      setGoogleLoading(false);
+    }
+  };
 
   const handleGoogleError = () => {
-      setError('Google login failed. Please try again.');
-      setGoogleLoading(false);
+    setError('Google login failed. Please try again.');
+    setGoogleLoading(false);
   };
 
   const handleSignup = () => {
     navigate("/register");
   };
-  
+
   const handleForgotPassword = () => {
     navigate("/forgot-password");
   };
@@ -138,39 +139,39 @@ const Login: React.FC = () => {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Box 
-        sx={{ 
+      <Box
+        sx={{
           minHeight: '100vh',
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: theme.palette.background.default,
-          backgroundImage: mode === 'light' 
+          backgroundImage: mode === 'light'
             ? 'radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.1), rgba(255, 255, 255, 0) 70%)'
             : 'radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.05), rgba(15, 23, 42, 0) 70%)',
         }}
       >
         <HeaderBar
-            mode={mode}
-            toggleTheme={toggleTheme}
-            handleBackToHome={handleBackToHome}
+          mode={mode}
+          toggleTheme={toggleTheme}
+          handleBackToHome={handleBackToHome}
         />
 
         {/* Main Content */}
-        <Container 
-          component="main" 
+        <Container
+          component="main"
           maxWidth="sm"
-          sx={{ 
-            flex: 1, 
-            display: 'flex', 
-            alignItems: 'center', 
+          sx={{
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
             justifyContent: 'center',
             py: 4
           }}
         >
           <Fade in={true} timeout={800}>
-            <Card 
+            <Card
               elevation={4}
-              sx={{ 
+              sx={{
                 width: '100%',
                 p: 3,
                 borderRadius: 4,
@@ -191,22 +192,22 @@ const Login: React.FC = () => {
                       width: 80,
                       height: 80,
                       borderRadius: '50%',
-                      backgroundColor: mode === 'light' 
-                        ? 'rgba(37, 99, 235, 0.1)' 
+                      backgroundColor: mode === 'light'
+                        ? 'rgba(37, 99, 235, 0.1)'
                         : 'rgba(96, 165, 250, 0.1)',
                     }}
                   >
                     <AutoAwesome sx={{ fontSize: 40, color: mode === 'light' ? '#2563eb' : '#60a5fa' }} />
                   </Box>
                 </Box>
-                <Typography 
-                  variant="h4" 
-                  align="center" 
-                  fontWeight={700} 
-                  sx={{ 
+                <Typography
+                  variant="h4"
+                  align="center"
+                  fontWeight={700}
+                  sx={{
                     mb: 1,
-                    background: mode === 'light' 
-                      ? 'linear-gradient(90deg, #2563eb 0%, #10b981 100%)' 
+                    background: mode === 'light'
+                      ? 'linear-gradient(90deg, #2563eb 0%, #10b981 100%)'
                       : 'linear-gradient(90deg, #60a5fa 0%, #34d399 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
@@ -214,140 +215,153 @@ const Login: React.FC = () => {
                 >
                   Welcome Back
                 </Typography>
-                <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-                <Typography 
-                  variant="body1" 
-                  color="text.secondary" 
-                  align="center" 
+                <Typography
+                  variant="body1"
+                  color="text.secondary"
+                  align="center"
                   sx={{ mb: 4 }}
                 >
                   Sign in to access your AI tools and workspace
                 </Typography>
-                
-                <form onSubmit={handleSubmit}>
-                  <TextField
-                    fullWidth
-                    label="Email"
-                    required
-                    variant="outlined"
-                    margin="normal"
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <EmailIcon color="primary" />
-                        </InputAdornment>
-                      ),
-                      sx: {
-                        borderRadius: 2,
-                      }
-                    }}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    sx={{
-                      '& .MuiInputLabel-root': {
-                        fontWeight: 500,
-                      },
-                      '& .MuiInputBase-input': {
-                        fontWeight: 500,
-                      }
-                    }}
-                  />
 
-                  <TextField
-                    fullWidth
-                    label="Password"
-                    type="password"
-                    required
-                    variant="outlined"
-                    margin="normal"
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <LockIcon color="primary" />
-                        </InputAdornment>
-                      ),
-                      sx: {
-                        borderRadius: 2,
-                      }
-                    }}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    sx={{
-                      '& .MuiInputLabel-root': {
-                        fontWeight: 500,
-                      },
-                      '& .MuiInputBase-input': {
-                        fontWeight: 500,
-                      }
-                    }}
-                  />
-
-                  <Fade in={showError} timeout={500} unmountOnExit>
-                    <Typography 
-                      variant="body2" 
-                      color="error" 
-                      align="center" 
-                      sx={{ 
-                        mt: 2,
-                        mb: 2,
-                        fontWeight: 600,
-                        padding: 1,
-                        borderRadius: 1,
-                        backgroundColor: mode === 'light' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.2)',
-                      }}
-                    >
-                      {error || CARD_ERRORS.INVALID_ERROR}
-                    </Typography>
-                  </Fade>
-
-                  <Box sx={{ textAlign: 'center', mt: 3 }}>
-                    <Button
-                      type="submit"
-                      variant="contained"
-                      color="primary"
-                      fullWidth
+                <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+                  {/* Google Login Button */}
+                  <Box sx={{ mb: 3 }}>
+                    <GoogleLogin
+                      onSuccess={handleGoogleSuccess}
+                      onError={handleGoogleError}
+                      useOneTap={false}
+                      theme="outline"
                       size="large"
-                      sx={{
-                        py: 1.5,
-                        fontSize: '1.1rem',
-                        fontWeight: 600,
-                        '&:hover': {
-                          transform: 'translateY(-2px)',
-                          boxShadow: theme.shadows[8],
-                        },
-                        transition: 'all 0.2s ease-in-out'
-                      }}
-                    >
-                      {CARD_BUTTON.LOGIN}
-                    </Button>
+                      text="continue_with"
+                      shape="rectangular"
+                      width="100%"
+                      logo_alignment="left"
+                    />
                   </Box>
-                </form>
-                <Box sx={{ mb: 3 }}>
-                            <GoogleLogin
-                                onSuccess={handleGoogleSuccess}
-                                onError={handleGoogleError}
-                                useOneTap={false}
-                                theme="outline"
-                                size="large"
-                                text="continue_with"
-                                shape="rectangular"
-                                width="100%"
-                                logo_alignment="left"
-                            />
-                        </Box>
+
+                  {/* Divider */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+                    <Divider sx={{ flex: 1 }} />
+                    <Typography variant="body2" sx={{ px: 2, color: 'text.secondary' }}>
+                      OR
+                    </Typography>
+                    <Divider sx={{ flex: 1 }} />
+                  </Box>
+
+                  {/* Email/Password Login Form */}
+                  <form onSubmit={handleSubmit}>
+                    <TextField
+                      fullWidth
+                      label="Email"
+                      required
+                      variant="outlined"
+                      margin="normal"
+                      InputProps={{
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <EmailIcon color="primary" />
+                          </InputAdornment>
+                        ),
+                        sx: {
+                          borderRadius: 2,
+                        }
+                      }}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      sx={{
+                        '& .MuiInputLabel-root': {
+                          fontWeight: 500,
+                        },
+                        '& .MuiInputBase-input': {
+                          fontWeight: 500,
+                        }
+                      }}
+                    />
+
+                    <TextField
+                      fullWidth
+                      label="Password"
+                      type="password"
+                      required
+                      variant="outlined"
+                      margin="normal"
+                      InputProps={{
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <LockIcon color="primary" />
+                          </InputAdornment>
+                        ),
+                        sx: {
+                          borderRadius: 2,
+                        }
+                      }}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      sx={{
+                        '& .MuiInputLabel-root': {
+                          fontWeight: 500,
+                        },
+                        '& .MuiInputBase-input': {
+                          fontWeight: 500,
+                        }
+                      }}
+                    />
+
+                    <Fade in={showError} timeout={500} unmountOnExit>
+                      <Typography
+                        variant="body2"
+                        color="error"
+                        align="center"
+                        sx={{
+                          mt: 2,
+                          mb: 2,
+                          fontWeight: 600,
+                          padding: 1,
+                          borderRadius: 1,
+                          backgroundColor: mode === 'light' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.2)',
+                        }}
+                      >
+                        {error || CARD_ERRORS.INVALID_ERROR}
+                      </Typography>
+                    </Fade>
+
+                    <Box sx={{ textAlign: 'center', mt: 3 }}>
+                      <Button
+                        type="submit"
+                        variant="contained"
+                        color="primary"
+                        fullWidth
+                        size="large"
+                        sx={{
+                          py: 1.5,
+                          fontSize: '1.1rem',
+                          fontWeight: 600,
+                          '&:hover': {
+                            transform: 'translateY(-2px)',
+                            boxShadow: theme.shadows[8],
+                          },
+                          transition: 'all 0.2s ease-in-out'
+                        }}
+                      >
+                        {CARD_BUTTON.LOGIN}
+                      </Button>
+                    </Box>
+                  </form>
                 </GoogleOAuthProvider>
-                <Box 
-                  sx={{ 
-                    display: 'flex', 
-                    justifyContent: 'center', 
-                    alignItems: 'center', 
+
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
                     mt: 3,
                     gap: 2
                   }}
                 >
-                  <Link 
-                    onClick={handleForgotPassword} 
-                    sx={{ 
+                  <Link
+                    onClick={handleForgotPassword}
+                    sx={{
                       cursor: 'pointer',
                       color: theme.palette.primary.main,
                       fontWeight: 600,
@@ -360,9 +374,9 @@ const Login: React.FC = () => {
                     Forgot password?
                   </Link>
                   <Box sx={{ color: 'text.secondary' }}>|</Box>
-                  <Link 
-                    onClick={handleSignup} 
-                    sx={{ 
+                  <Link
+                    onClick={handleSignup}
+                    sx={{
                       cursor: 'pointer',
                       color: theme.palette.primary.main,
                       fontWeight: 600,
@@ -375,11 +389,11 @@ const Login: React.FC = () => {
                     Register
                   </Link>
                 </Box>
-                
-                <Typography 
-                  variant="body2" 
-                  color="text.secondary" 
-                  align="center" 
+
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  align="center"
                   sx={{ mt: 4 }}
                 >
                   By signing in, you agree to our Terms of Service and Privacy Policy
