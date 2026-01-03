@@ -226,7 +226,7 @@ const Login: React.FC = () => {
 
                 <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
                   {/* Google Login Button */}
-                  <Box sx={{ mb: 3 }}>
+                  <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
                     <GoogleLogin
                       onSuccess={handleGoogleSuccess}
                       onError={handleGoogleError}
@@ -235,7 +235,6 @@ const Login: React.FC = () => {
                       size="large"
                       text="continue_with"
                       shape="rectangular"
-                      width="100%"
                       logo_alignment="left"
                     />
                   </Box>

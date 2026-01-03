@@ -1,7 +1,7 @@
 import axios from "axios";
 import createAuthRefreshInterceptor from "axios-auth-refresh";
 
-const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://0.0.0.0:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 export function getBaseURL() {
     return API_BASE_URL;
 }

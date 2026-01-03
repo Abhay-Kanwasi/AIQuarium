@@ -1,12 +1,13 @@
-# backend/requirements/base.txt
 asgiref==3.8.1
 Django==5.0.6
 django-cors-headers==4.3.1
 djangorestframework==3.15.1
 djangorestframework-simplejwt==5.3.1
-google-auth>=2.40.3 
-google-auth-httplib2>=0.2.0 
+
+google-auth>=2.40.3
+google-auth-httplib2>=0.2.0
 google-auth-oauthlib>=1.2.2
+
 gunicorn>=21.2
 httpx==0.28.1
 pandas==2.2.2
@@ -18,3 +19,7 @@ PyJWT==2.8.0
 requests
 sqlparse==0.5.0
 PyYAML
+
+# LangChain (minimal, production-safe)
+langchain-core==0.3.33
+langchain-text-splitters==0.3.5

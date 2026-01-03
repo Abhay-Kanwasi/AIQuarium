@@ -21,7 +21,6 @@ def clean_response(response_text: str) -> str:
 
 
 # Configuration from environment variables
-HUGGINGFACE_INFERENCE_URL = settings.HUGGINGFACE_INFERENCE_URL
 HUGGINGFACE_API_TOKEN = settings.HUGGINGFACE_API_TOKEN
 GROQ_API_KEY = settings.GROQ_API_KEY
 BLOG_HF_MODEL_ID = settings.BLOG_HF_MODEL_ID

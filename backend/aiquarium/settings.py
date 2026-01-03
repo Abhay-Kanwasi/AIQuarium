@@ -227,7 +227,6 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'uploads')
 
 HUGGINGFACE_API_TOKEN = os.getenv('HUGGINGFACE_API_TOKEN')
-HUGGINGFACE_INFERENCE_URL = os.getenv('HUGGINGFACE_INFERENCE_URL')
 
 GROQ_API_KEY= os.getenv('GROQ_API_KEY')
 BLOG_HF_MODEL_ID = os.getenv("HF_MODEL_ID", "mistralai/Mistral-7B-Instruct-v0.3")
