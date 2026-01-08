@@ -1,6 +1,6 @@
 import re
 import os
-import re
+import html
 import yaml
 import requests
 import logging
@@ -14,8 +14,9 @@ def clean_response(response_text: str) -> str:
     cleaned = response_text
     if "<think>" in cleaned or "</think>" in cleaned:
         cleaned = re.sub(r"</?think>", "", cleaned)
-    if "**" in cleaned:
-        cleaned = re.sub(r"\*\*(.*?)\*\*", r"\1", cleaned)
+    # Decode HTML entities like &#39; to proper characters
+    cleaned = html.unescape(cleaned)
+    # Remove excessive asterisks but keep markdown formatting
     cleaned = re.sub(r"^\*{3,}$", "", cleaned, flags=re.MULTILINE)
     return cleaned.strip()
 
@@ -25,8 +26,7 @@ HUGGINGFACE_API_TOKEN = settings.HUGGINGFACE_API_TOKEN
 GROQ_API_KEY = settings.GROQ_API_KEY
 BLOG_HF_MODEL_ID = settings.BLOG_HF_MODEL_ID
 
-def clean_response(response_text):
-    return re.sub(r"</?think>", "", response_text).strip() if "</think>" in response_text or "<think>" in response_text else response_text
+
 
 def load_template(os_id: str, package_id: str) -> Dict:
     """

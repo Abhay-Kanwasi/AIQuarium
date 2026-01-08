@@ -71,6 +71,7 @@ type ThemeMode = 'light' | 'dark';
 
 const BlogGenerator: React.FC = () => {
     const [topic, setTopic] = useState('');
+    const [generatedTopic, setGeneratedTopic] = useState('');
     const [tone, setTone] = useState('formal');
     const [apiProvider, setApiProvider] = useState('groq');
     const [blog, setBlog] = useState('');
@@ -136,6 +137,7 @@ const BlogGenerator: React.FC = () => {
           );
           
           setBlog(response.data.content);
+          setGeneratedTopic(topic);
       } catch (err) {
           console.error(err);
           setError('Network error. Please try again.');
@@ -416,7 +418,7 @@ const BlogGenerator: React.FC = () => {
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap' }}>
                                         <Box>
-                                            <Typography variant="h5" fontWeight="bold" gutterBottom>{topic}</Typography>
+                                            <Typography variant="h5" fontWeight="bold" gutterBottom>{generatedTopic}</Typography>
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                                                 <Typography variant="body2" color="text.secondary">
                                                     {formatDate()}
@@ -470,19 +472,21 @@ const BlogGenerator: React.FC = () => {
                                             backgroundColor: mode === 'light' ? 'rgba(0,0,0,0.01)' : 'rgba(255,255,255,0.01)',
                                             p: 2,
                                             borderRadius: 1.5,
-                                            '& p': {
-                                                marginBottom: '1em'
-                                            },
-                                            '& h1, & h2, & h3, & h4, & h5, & h6': {
-                                                marginTop: '1.5em',
-                                                marginBottom: '0.5em'
+                                            '& *': {
+                                                margin: 0,
+                                                lineHeight: 1.6
                                             }
                                         }}
                                     >
                                         <Typography
                                             variant="body1"
-                                            sx={{ whiteSpace: 'pre-line' }}
-                                            dangerouslySetInnerHTML={{ __html: blog.replace(/\n\n/g, '<br /><br />') }}
+                                            sx={{ whiteSpace: 'pre-wrap' }}
+                                            dangerouslySetInnerHTML={{ 
+                                                __html: blog
+                                                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                                                    .replace(/^\* /gm, '• ')
+                                                    .replace(/^### /gm, '')
+                                            }}
                                         />
                                     </Box>
                                 </Box>
