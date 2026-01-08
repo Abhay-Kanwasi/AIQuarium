@@ -423,18 +423,84 @@ const ChatInterface: React.FC = () => {
                                                             }
                                                         }}
                                                     >
-                                                        <Typography
-                                                            variant="body1"
-                                                            sx={{ whiteSpace: 'pre-wrap' }}
-                                                            dangerouslySetInnerHTML={{
-                                                                __html: message.content
-                                                                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                                                                    .replace(/```([\s\S]*?)```/g, (match, code) => {
-                                                                        return `<div style="background-color: ${mode === 'light' ? '#f5f5f5' : '#2d2d2d'}; color: ${mode === 'light' ? '#000' : '#fff'}; padding: 12px; border-radius: 8px; margin: 8px 0; font-family: 'Courier New', monospace; font-size: 14px; overflow-x: auto; position: relative;"><button onclick="navigator.clipboard.writeText('${code.replace(/'/g, "\\'").replace(/\n/g, '\\n')}')" style="position: absolute; top: 8px; right: 8px; background: ${mode === 'light' ? '#fff' : '#444'}; border: 1px solid #ccc; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 12px;">Copy</button><pre style="margin: 0; white-space: pre-wrap; word-wrap: break-word;">${code}</pre></div>`;
-                                                                    })
-                                                                    .replace(/`([^`]+)`/g, `<code style="background-color: ${mode === 'light' ? '#f0f0f0' : '#3a3a3a'}; padding: 2px 4px; border-radius: 3px; font-family: 'Courier New', monospace;">$1</code>`)
-                                                            }}
-                                                        />
+                                                        <Box sx={{ '& pre': { margin: 0 } }}>
+                                                            {message.content.split('```').map((part, i) => {
+                                                                if (i % 2 === 0) {
+                                                                    // Regular text
+                                                                    return (
+                                                                        <Typography
+                                                                            key={i}
+                                                                            variant="body1"
+                                                                            component="div"
+                                                                            sx={{ whiteSpace: 'pre-wrap', display: 'inline' }}
+                                                                            dangerouslySetInnerHTML={{
+                                                                                __html: part
+                                                                                    .replace(/&gt;/g, '>')
+                                                                                    .replace(/&lt;/g, '<')
+                                                                                    .replace(/&quot;/g, '"')
+                                                                                    .replace(/&#39;/g, "'")
+                                                                                    .replace(/&amp;/g, '&')
+                                                                                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                                                                                    .replace(/`([^`]+)`/g, `<code style="background-color: ${mode === 'light' ? '#f1f3f4' : '#374151'}; color: ${mode === 'light' ? '#d73a49' : '#f87171'}; padding: 2px 6px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 0.9em;">$1</code>`)
+                                                                            }}
+                                                                        />
+                                                                    );
+                                                                } else {
+                                                                    // Code block
+                                                                    const cleanCode = part.trim();
+                                                                    return (
+                                                                        <Box
+                                                                            key={i}
+                                                                            sx={{
+                                                                                backgroundColor: mode === 'light' ? '#f8f9fa' : '#2d3748',
+                                                                                border: `1px solid ${mode === 'light' ? '#e9ecef' : '#4a5568'}`,
+                                                                                borderRadius: 2,
+                                                                                my: 1.5,
+                                                                                overflow: 'hidden'
+                                                                            }}
+                                                                        >
+                                                                            <Box
+                                                                                sx={{
+                                                                                    backgroundColor: mode === 'light' ? '#e9ecef' : '#4a5568',
+                                                                                    px: 1.5,
+                                                                                    py: 1,
+                                                                                    display: 'flex',
+                                                                                    justifyContent: 'space-between',
+                                                                                    alignItems: 'center'
+                                                                                }}
+                                                                            >
+                                                                                <Typography variant="caption">Code</Typography>
+                                                                                <Button
+                                                                                    size="small"
+                                                                                    onClick={() => {
+                                                                                        navigator.clipboard.writeText(cleanCode);
+                                                                                        setCopied(true);
+                                                                                    }}
+                                                                                    sx={{ minWidth: 'auto', p: 0.5, fontSize: '0.7rem' }}
+                                                                                >
+                                                                                    Copy
+                                                                                </Button>
+                                                                            </Box>
+                                                                            <Box
+                                                                                component="pre"
+                                                                                sx={{
+                                                                                    p: 2,
+                                                                                    m: 0,
+                                                                                    fontFamily: 'Consolas, Monaco, monospace',
+                                                                                    fontSize: '0.875rem',
+                                                                                    lineHeight: 1.4,
+                                                                                    overflowX: 'auto',
+                                                                                    color: mode === 'light' ? '#212529' : '#e2e8f0',
+                                                                                    whiteSpace: 'pre-wrap'
+                                                                                }}
+                                                                            >
+                                                                                {cleanCode}
+                                                                            </Box>
+                                                                        </Box>
+                                                                    );
+                                                                }
+                                                            })}
+                                                        </Box>
                                                         <Box
                                                             className="message-actions"
                                                             sx={{
