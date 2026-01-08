@@ -184,7 +184,11 @@ const ChatInterface: React.FC = () => {
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
-        setCopied(true);
+        // Use a separate state or timeout to avoid affecting other states
+        const timer = setTimeout(() => {
+            // Just show a brief indication without affecting main copied state
+        }, 100);
+        return () => clearTimeout(timer);
     };
 
     const formatTime = (date: Date) => {
@@ -426,7 +430,14 @@ const ChatInterface: React.FC = () => {
                                                         <Box sx={{ '& pre': { margin: 0 } }}>
                                                             {message.content.split('```').map((part, i) => {
                                                                 if (i % 2 === 0) {
-                                                                    // Regular text
+                                                                    // Regular text - decode HTML entities first
+                                                                    const decodedText = part
+                                                                        .replace(/&gt;/g, '>')
+                                                                        .replace(/&lt;/g, '<')
+                                                                        .replace(/&quot;/g, '"')
+                                                                        .replace(/&#39;/g, "'")
+                                                                        .replace(/&amp;/g, '&');
+                                                                    
                                                                     return (
                                                                         <Typography
                                                                             key={i}
@@ -434,20 +445,21 @@ const ChatInterface: React.FC = () => {
                                                                             component="div"
                                                                             sx={{ whiteSpace: 'pre-wrap', display: 'inline' }}
                                                                             dangerouslySetInnerHTML={{
-                                                                                __html: part
-                                                                                    .replace(/&gt;/g, '>')
-                                                                                    .replace(/&lt;/g, '<')
-                                                                                    .replace(/&quot;/g, '"')
-                                                                                    .replace(/&#39;/g, "'")
-                                                                                    .replace(/&amp;/g, '&')
+                                                                                __html: decodedText
                                                                                     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                                                                                     .replace(/`([^`]+)`/g, `<code style="background-color: ${mode === 'light' ? '#f1f3f4' : '#374151'}; color: ${mode === 'light' ? '#d73a49' : '#f87171'}; padding: 2px 6px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 0.9em;">$1</code>`)
                                                                             }}
                                                                         />
                                                                     );
                                                                 } else {
-                                                                    // Code block
-                                                                    const cleanCode = part.trim();
+                                                                    // Code block - decode HTML entities
+                                                                    const cleanCode = part.trim()
+                                                                        .replace(/&gt;/g, '>')
+                                                                        .replace(/&lt;/g, '<')
+                                                                        .replace(/&quot;/g, '"')
+                                                                        .replace(/&#39;/g, "'")
+                                                                        .replace(/&amp;/g, '&');
+                                                                    
                                                                     return (
                                                                         <Box
                                                                             key={i}
@@ -472,10 +484,7 @@ const ChatInterface: React.FC = () => {
                                                                                 <Typography variant="caption">Code</Typography>
                                                                                 <Button
                                                                                     size="small"
-                                                                                    onClick={() => {
-                                                                                        navigator.clipboard.writeText(cleanCode);
-                                                                                        setCopied(true);
-                                                                                    }}
+                                                                                    onClick={() => copyToClipboard(cleanCode)}
                                                                                     sx={{ minWidth: 'auto', p: 0.5, fontSize: '0.7rem' }}
                                                                                 >
                                                                                     Copy
