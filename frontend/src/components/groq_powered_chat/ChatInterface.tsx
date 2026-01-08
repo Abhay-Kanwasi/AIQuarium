@@ -426,9 +426,15 @@ const ChatInterface: React.FC = () => {
                                                         <Typography
                                                             variant="body1"
                                                             sx={{ whiteSpace: 'pre-wrap' }}
-                                                        >
-                                                            {message.content}
-                                                        </Typography>
+                                                            dangerouslySetInnerHTML={{
+                                                                __html: message.content
+                                                                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                                                                    .replace(/```([\s\S]*?)```/g, (match, code) => {
+                                                                        return `<div style="background-color: ${mode === 'light' ? '#f5f5f5' : '#2d2d2d'}; color: ${mode === 'light' ? '#000' : '#fff'}; padding: 12px; border-radius: 8px; margin: 8px 0; font-family: 'Courier New', monospace; font-size: 14px; overflow-x: auto; position: relative;"><button onclick="navigator.clipboard.writeText('${code.replace(/'/g, "\\'").replace(/\n/g, '\\n')}')" style="position: absolute; top: 8px; right: 8px; background: ${mode === 'light' ? '#fff' : '#444'}; border: 1px solid #ccc; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 12px;">Copy</button><pre style="margin: 0; white-space: pre-wrap; word-wrap: break-word;">${code}</pre></div>`;
+                                                                    })
+                                                                    .replace(/`([^`]+)`/g, `<code style="background-color: ${mode === 'light' ? '#f0f0f0' : '#3a3a3a'}; padding: 2px 4px; border-radius: 3px; font-family: 'Courier New', monospace;">$1</code>`)
+                                                            }}
+                                                        />
                                                         <Box
                                                             className="message-actions"
                                                             sx={{
