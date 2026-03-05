@@ -107,7 +107,7 @@ const Dashboard: React.FC = () => {
   }, [aiTools]);
 
   return (
-    <ThemedLayout>
+    <ThemedLayout backTo={{ label: 'Home', path: '/' }}>
       <Box
         sx={{
           mb: 3,

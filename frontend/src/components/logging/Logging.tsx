@@ -78,7 +78,7 @@ function Logging() {
   };
 
   return (
-    <ThemedLayout>
+    <ThemedLayout backTo={{ label: 'Dashboard', path: '/dashboard' }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h5" fontWeight={700} className="gradient-text" gutterBottom sx={{ fontSize: { xs: '1.3rem', sm: '1.5rem' } }}>
           Activity Logs

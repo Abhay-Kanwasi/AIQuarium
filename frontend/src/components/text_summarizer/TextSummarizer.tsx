@@ -67,7 +67,7 @@ const TextSummarizer: React.FC = () => {
   };
 
   return (
-    <ThemedLayout maxWidth="md">
+    <ThemedLayout maxWidth="md" backTo={{ label: 'Dashboard', path: '/dashboard' }}>
       <Box sx={{ mb: 4 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
           <Box

@@ -126,7 +126,7 @@ const LinuxScriptGenerator: React.FC = () => {
   const selectedCount = Object.values(selectedPackages).filter(Boolean).length;
 
   return (
-    <ThemedLayout>
+    <ThemedLayout backTo={{ label: 'Dashboard', path: '/dashboard' }}>
       <Box sx={{ mb: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
           <Box
