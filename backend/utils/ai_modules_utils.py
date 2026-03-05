@@ -58,7 +58,7 @@ def generate_with_groq(topic, tone):
                     json={
                         "model": model,
                         "messages": [
-                            {"role": "system", "content": "You are an expert blog writer."},
+                            {"role": "system", "content": "You are an expert blog writer. Do not use any emojis or emoticons in your response."},
                             {"role": "user", "content": prompt}
                         ],
                         "temperature": 0.7,
@@ -100,7 +100,7 @@ def generate_with_huggingface(topic, tone):
     if not settings.HUGGINGFACE_API_TOKEN:
         raise Exception("Hugging Face API key not configured")
 
-    system_message = "You are an expert blog writer."
+    system_message = "You are an expert blog writer. Do not use any emojis or emoticons in your response."
     user_message = f"""
         Write a well-structured, engaging, and informative blog post about {topic} in a {tone} tone.
 

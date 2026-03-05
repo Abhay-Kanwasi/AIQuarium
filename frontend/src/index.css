@@ -1,13 +1,458 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html, body, #root {
+  min-height: 100vh;
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+    'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: #06060f;
+  color: #f1f5f9;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+code, pre, .mono {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+/* ── Animated mesh background ─────────────────────────── */
+.mesh-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mesh-bg::before,
+.mesh-bg::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.3;
+}
+
+.mesh-bg::before {
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, #6366f1 0%, transparent 70%);
+  top: -10%;
+  left: -5%;
+  animation: meshFloat1 18s ease-in-out infinite;
+}
+
+.mesh-bg::after {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, #a855f7 0%, transparent 70%);
+  bottom: -10%;
+  right: -5%;
+  animation: meshFloat2 22s ease-in-out infinite;
+}
+
+.mesh-orb3 {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #22d3ee 0%, transparent 70%);
+  filter: blur(100px);
+  opacity: 0.15;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  animation: meshFloat3 25s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes meshFloat1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(80px, 60px) scale(1.1); }
+  66% { transform: translate(-40px, 100px) scale(0.95); }
+}
+
+@keyframes meshFloat2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(-70px, -50px) scale(1.05); }
+  66% { transform: translate(50px, -80px) scale(0.9); }
+}
+
+@keyframes meshFloat3 {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  33% { transform: translate(-40%, -60%) scale(1.15); }
+  66% { transform: translate(-60%, -40%) scale(0.85); }
+}
+
+/* ── Dot grid overlay ─────────────────────────────────── */
+.dot-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(99, 102, 241, 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* ── Gradient text utility ────────────────────────────── */
+.gradient-text {
+  background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Glassmorphism utility ────────────────────────────── */
+.glass {
+  background: rgba(18, 18, 42, 0.6);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(99, 102, 241, 0.12);
+}
+
+/* ── Glow hover ───────────────────────────────────────── */
+.glow-hover {
+  transition: box-shadow 0.3s, border-color 0.3s, transform 0.3s;
+}
+.glow-hover:hover {
+  border-color: rgba(99, 102, 241, 0.3);
+  box-shadow: 0 0 30px rgba(99, 102, 241, 0.15);
+  transform: translateY(-2px);
+}
+
+/* ── Terminal window ──────────────────────────────────── */
+.terminal {
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(99, 102, 241, 0.12);
+  border-radius: 12px;
+  overflow: hidden;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(99, 102, 241, 0.08);
+}
+
+.terminal-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.terminal-body {
+  padding: 16px 18px;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: #94a3b8;
+  min-height: 120px;
+}
+
+.terminal-body .prompt {
+  color: #22d3ee;
+}
+
+.terminal-body .cmd {
+  color: #f1f5f9;
+}
+
+.terminal-body .comment {
+  color: #475569;
+}
+
+.terminal-body .output {
+  color: #10b981;
+}
+
+.terminal-body .string {
+  color: #a855f7;
+}
+
+/* ── Node graph animation ─────────────────────────────── */
+@keyframes nodeFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.node-item {
+  animation: nodeFloat 4s ease-in-out infinite;
+}
+
+.node-item:nth-child(2n) { animation-delay: -1s; }
+.node-item:nth-child(3n) { animation-delay: -2s; }
+.node-item:nth-child(4n) { animation-delay: -0.5s; }
+
+/* ── Experiment status ────────────────────────────────── */
+.status-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: statusPulse 2s ease-in-out infinite;
+}
+
+@keyframes statusPulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
+}
+
+/* ── Hide scrollbar but keep scroll ───────────────────── */
+html {
+  scrollbar-width: none;          /* Firefox */
+}
+::-webkit-scrollbar {
+  display: none;                  /* Chrome, Safari, Edge */
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.3);
+}
+
+/* ── Typing indicator (three dots) ────────────────────── */
+@keyframes typingBounce {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6366f1;
+  display: inline-block;
+  animation: typingBounce 1.4s ease-in-out infinite both;
+}
+
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+.typing-dot:nth-child(3) { animation-delay: 0s; }
+
+/* ── Pulse animation for empty states ─────────────────── */
+@keyframes gentlePulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.05); }
+}
+
+.pulse-icon {
+  animation: gentlePulse 3s ease-in-out infinite;
+}
+
+/* ── Markdown content ─────────────────────────────────── */
+.md-content {
+  color: #e2e8f0;
+  line-height: 1.75;
+  font-size: 0.9rem;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.md-content > *:first-child { margin-top: 0; }
+.md-content > *:last-child  { margin-bottom: 0; }
+
+.md-content h1,
+.md-content h2,
+.md-content h3,
+.md-content h4,
+.md-content h5,
+.md-content h6 {
+  color: #f1f5f9;
+  font-weight: 600;
+  margin: 1.2em 0 0.4em;
+  line-height: 1.3;
+}
+
+.md-content h1 { font-size: 1.35em; }
+.md-content h2 { font-size: 1.2em; }
+.md-content h3 { font-size: 1.08em; }
+.md-content h4 { font-size: 1em; }
+
+.md-content p {
+  margin: 0.6em 0;
+}
+
+.md-content ul,
+.md-content ol {
+  padding-left: 1.5em;
+  margin: 0.5em 0;
+}
+
+.md-content li {
+  margin: 0.3em 0;
+}
+
+.md-content li > p {
+  margin: 0.2em 0;
+}
+
+.md-content code {
+  background: rgba(99, 102, 241, 0.12);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  color: #a5b4fc;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+.md-content pre {
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(99, 102, 241, 0.12);
+  border-radius: 8px;
+  padding: 1em 1.2em;
+  overflow-x: auto;
+  margin: 0.8em 0;
+  position: relative;
+}
+
+.md-content pre code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  color: #22d3ee;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  display: block;
+  white-space: pre;
+}
+
+.md-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  font-size: 0.88em;
+}
+
+.md-content th,
+.md-content td {
+  padding: 0.55em 0.8em;
+  border: 1px solid rgba(99, 102, 241, 0.15);
+  text-align: left;
+}
+
+.md-content th {
+  background: rgba(99, 102, 241, 0.1);
+  color: #a5b4fc;
+  font-weight: 600;
+}
+
+.md-content td {
+  color: #cbd5e1;
+}
+
+.md-content tr:nth-child(even) td {
+  background: rgba(99, 102, 241, 0.04);
+}
+
+.md-content blockquote {
+  border-left: 3px solid #6366f1;
+  padding: 0.4em 1em;
+  margin: 0.8em 0;
+  color: #94a3b8;
+  background: rgba(99, 102, 241, 0.05);
+  border-radius: 0 8px 8px 0;
+}
+
+.md-content blockquote p {
+  margin: 0.3em 0;
+}
+
+.md-content strong {
+  color: #f1f5f9;
+  font-weight: 600;
+}
+
+.md-content a {
+  color: #818cf8;
+  text-decoration: none;
+}
+
+.md-content a:hover {
+  text-decoration: underline;
+}
+
+.md-content hr {
+  border: none;
+  border-top: 1px solid rgba(99, 102, 241, 0.15);
+  margin: 1em 0;
+}
+
+.md-content img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+/* Copy button injected by MarkdownContent */
+.md-copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  color: #94a3b8;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+  font-family: 'Inter', sans-serif;
+  z-index: 2;
+}
+
+pre:hover .md-copy-btn {
+  opacity: 1;
+}
+
+.md-copy-btn:hover {
+  background: rgba(99, 102, 241, 0.3);
+  color: #e2e8f0;
+}
+
+/* ── Reduce motion ────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .mesh-bg::before,
+  .mesh-bg::after,
+  .mesh-orb3,
+  .pulse-icon,
+  .node-item {
+    animation: none !important;
+  }
+  .glow-hover:hover {
+    transform: none;
+  }
+  .status-dot {
+    animation: none;
+  }
+}
+
+/* ── Mobile performance ───────────────────────────────── */
+@media (max-width: 600px) {
+  .mesh-bg::before { width: 320px; height: 320px; filter: blur(70px); opacity: 0.2; }
+  .mesh-bg::after  { width: 280px; height: 280px; filter: blur(70px); opacity: 0.2; }
+  .mesh-orb3       { width: 220px; height: 220px; filter: blur(70px); opacity: 0.12; }
+  .dot-grid { display: none; }
+  .node-item { animation: none; }
+  .terminal-body { font-size: 0.75rem; padding: 12px 14px; }
 }

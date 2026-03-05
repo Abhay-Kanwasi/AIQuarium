@@ -1,154 +1,194 @@
-import { useMemo, useState, MouseEvent, ChangeEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { Box, Button, CircularProgress, Container, CssBaseline, IconButton, Paper, Stack, TextField, ThemeProvider, Typography, useMediaQuery } from "@mui/material";
+import { useState, type MouseEvent, type ChangeEvent } from 'react';
+import {
+  Box,
+  Button,
+  CircularProgress,
+  IconButton,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+  Snackbar,
+  Alert,
+  Tooltip,
+} from '@mui/material';
+import { ContentCopy, Save, Summarize } from '@mui/icons-material';
 
-import HeaderBar from "../header/Header";
-import { createAppTheme } from "../../themes/CustomTheme";
-import { ContentCopy, Save } from "@mui/icons-material";
-import axiosService, { getBaseURL } from "../../helpers/axios";
-
-
-type ThemeMode = 'light' | 'dark';
+import ThemedLayout from '../layout/ThemedLayout';
+import MarkdownContent from '../common/MarkdownContent';
+import axiosService, { getBaseURL } from '../../helpers/axios';
 
 const TextSummarizer: React.FC = () => {
-    const navigate = useNavigate();
-    const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
-    const [mode, setMode] = useState<ThemeMode>(prefersDarkMode ? 'dark' : 'light');
-    const theme = useMemo(() => createAppTheme(mode), [mode]);
-    
-    const [inputText, setInputText] = useState<string>('');
-    const [summary, setSummary] = useState<string>('');
-    const [loading, setLoading] = useState<boolean>(false);
+  const [inputText, setInputText] = useState('');
+  const [summary, setSummary] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
 
-    const toggleTheme = () => {
-        setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
-    };
+  const handleSubmit = async (e: MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (!inputText.trim()) {
+      setSnackbar({ open: true, message: 'Please enter some text to summarize.', severity: 'error' });
+      return;
+    }
+    setLoading(true);
+    try {
+      const resp = await axiosService.post<{ summary: string }>(
+        `${getBaseURL()}/ai/text_summarizer/`,
+        { text: inputText },
+      );
+      setSummary(resp.data.summary);
+    } catch {
+      setSnackbar({ open: true, message: 'Failed to summarize. Please try again.', severity: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const handleBackToHome = () => {
-        navigate("/dashboard");
-    };
+  const handleCopy = () => {
+    navigator.clipboard.writeText(summary);
+    setSnackbar({ open: true, message: 'Copied to clipboard!', severity: 'success' });
+  };
 
+  const handleSave = () => {
+    const blob = new Blob([summary], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'summary.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setSnackbar({ open: true, message: 'Saved to file!', severity: 'success' });
+  };
 
-    const handleSubmit = async (e: MouseEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        if (!inputText.trim()) {
-        alert('Please enter some text to summarize.');
-        return;
-        }
+  return (
+    <ThemedLayout maxWidth="md">
+      <Box sx={{ mb: 4 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+          <Box
+            sx={{
+              width: 44,
+              height: 44,
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'linear-gradient(135deg, rgba(99,102,241,0.2), rgba(168,85,247,0.2))',
+              color: '#a855f7',
+            }}
+          >
+            <Summarize />
+          </Box>
+          <Typography variant="h4" fontWeight={700} className="gradient-text">Text Summarizer</Typography>
+        </Box>
+        <Typography variant="body1" sx={{ color: '#94a3b8' }}>
+          Paste your text below and get a concise AI-generated summary
+        </Typography>
+      </Box>
 
-        setLoading(true);
-        try {
-        const resp = await axiosService.post<{ summary: string }>(
-            `${getBaseURL()}/ai/text_summarizer/`,
-            { text: inputText }
-        );
-        setSummary(resp.data.summary);
-        } catch (err) {
-        console.error(err);
-        alert('An error occurred while summarizing the text.');
-        } finally {
-        setLoading(false);
-        }
-    };
+      <Paper
+        elevation={0}
+        sx={{
+          p: 3,
+          mb: 3,
+          background: 'rgba(18, 18, 42, 0.6)',
+          backdropFilter: 'blur(16px)',
+          border: '1px solid rgba(99, 102, 241, 0.12)',
+          borderRadius: 3,
+        }}
+      >
+        <TextField
+          label="Enter text to summarize"
+          multiline
+          rows={8}
+          fullWidth
+          value={inputText}
+          onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setInputText(e.target.value)}
+          placeholder="Paste an article, essay, or any long text here..."
+        />
+        <Typography variant="caption" sx={{ mt: 1, display: 'block', color: '#64748b' }}>
+          {inputText.length} characters &middot; ~{Math.ceil(inputText.split(/\s+/).filter(Boolean).length / 200)} min read
+        </Typography>
 
-    const handleReset = (e: MouseEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        setInputText('');
-        setSummary('');
-    };
+        <Stack direction="row" spacing={2} sx={{ mt: 3 }}>
+          <Button
+            variant="contained"
+            onClick={handleSubmit}
+            disabled={loading || !inputText.trim()}
+            startIcon={loading ? <CircularProgress size={18} /> : <Summarize />}
+            sx={{ px: 3 }}
+          >
+            {loading ? 'Summarizing...' : 'Summarize'}
+          </Button>
+          <Button
+            variant="outlined"
+            onClick={() => { setInputText(''); setSummary(''); }}
+            disabled={loading || (!inputText && !summary)}
+          >
+            Reset
+          </Button>
+        </Stack>
+      </Paper>
 
-    const handleCopy = (e: MouseEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        navigator.clipboard.writeText(summary);
-    };
-
-    const handleSave = (e: MouseEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        const blob = new Blob([summary], { type: 'text/plain' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'summary.txt';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-    };
-
-    const onTextChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        setInputText(e.target.value);
-    };
-    return(
-        <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <Box 
-                sx={{ 
-                minHeight: '100vh',
-                display: 'flex',
-                flexDirection: 'column',
-                backgroundColor: theme.palette.background.default,
-                backgroundImage: mode === 'light' 
-                    ? 'radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.1), rgba(255, 255, 255, 0) 70%)'
-                    : 'radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.05), rgba(15, 23, 42, 0) 70%)',
-                }}
+      {summary && (
+        <Paper
+          elevation={0}
+          sx={{
+            p: 3,
+            background: 'rgba(18, 18, 42, 0.6)',
+            backdropFilter: 'blur(16px)',
+            border: '1px solid rgba(99, 102, 241, 0.12)',
+            borderRadius: 3,
+          }}
+        >
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+            <Box
+              sx={{
+                px: 2,
+                py: 0.5,
+                borderRadius: 2,
+                background: 'linear-gradient(90deg, rgba(99,102,241,0.15), rgba(168,85,247,0.1))',
+              }}
             >
-                <HeaderBar
-                    mode={mode}
-                    toggleTheme={toggleTheme}
-                    handleBackToHome={handleBackToHome}
-                />
-                <Container maxWidth="sm" sx={{ mt: 4 }}>
-                    <Typography variant="h4" align="center" gutterBottom>
-                        Text Summarizer
-                    </Typography>
-
-                    <TextField
-                        label="Enter text to summarize"
-                        multiline
-                        rows={6}
-                        fullWidth
-                        value={inputText}
-                        onChange={onTextChange}
-                        variant="outlined"
-                    />
-
-                    <Stack direction="row" spacing={2} justifyContent="center" sx={{ mt: 2 }}>
-                        <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={handleSubmit}
-                        disabled={loading}
-                        startIcon={loading ? <CircularProgress size={20} /> : null}
-                        >
-                        {loading ? 'Summarizing...' : 'Summarize'}
-                        </Button>
-                        <Button variant="outlined" color="secondary" onClick={handleReset} disabled={loading}>
-                        Reset
-                        </Button>
-                    </Stack>
-
-                    {summary && (
-                        <Paper elevation={3} sx={{ mt: 4, p: 2 }}>
-                        <Box display="flex" justifyContent="space-between" alignItems="center">
-                            <Typography variant="h6">Summary</Typography>
-                            <Box>
-                            <IconButton onClick={handleCopy} color="primary">
-                                <ContentCopy />
-                            </IconButton>
-                            <IconButton onClick={handleSave} color="secondary">
-                                <Save />
-                            </IconButton>
-                            </Box>
-                        </Box>
-                        <Typography variant="body1" sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>
-                            {summary}
-                        </Typography>
-                        </Paper>
-                    )}
-                </Container>
+              <Typography variant="subtitle1" fontWeight={600} sx={{ color: '#f1f5f9' }}>Summary</Typography>
             </Box>
-        </ThemeProvider>
-    )
-}
+            <Box>
+              <Tooltip title="Copy">
+                <IconButton onClick={handleCopy} size="small" sx={{ color: '#94a3b8', '&:hover': { color: '#a855f7' } }}>
+                  <ContentCopy fontSize="small" />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Save as file">
+                <IconButton onClick={handleSave} size="small" sx={{ color: '#94a3b8', '&:hover': { color: '#a855f7' } }}>
+                  <Save fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </Box>
+          </Box>
+          <MarkdownContent content={summary} />
+        </Paper>
+      )}
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
+      >
+        <Alert
+          severity={snackbar.severity}
+          variant="filled"
+          onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+    </ThemedLayout>
+  );
+};
 
 export default TextSummarizer;

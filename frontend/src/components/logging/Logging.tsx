@@ -1,222 +1,188 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 import {
   Box,
   Button,
-  Input,
-  TableContainer,
+  TextField,
+  Paper,
   Table,
-  TableHead,
   TableBody,
-  TableRow,
   TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+  Chip,
+  Stack,
+  Skeleton,
 } from '@mui/material';
-import FileSaver from "file-saver";
+import { FileDownload, FilterAlt, Clear } from '@mui/icons-material';
+import FileSaver from 'file-saver';
+
+import ThemedLayout from '../layout/ThemedLayout';
 import axiosService, { getBaseURL } from '../../helpers/axios';
+import type { LogData } from '../../types';
+
+const levelColors: Record<string, 'error' | 'warning' | 'info' | 'success' | 'default'> = {
+  ERROR: 'error',
+  WARNING: 'warning',
+  INFO: 'info',
+  DEBUG: 'default',
+  SUCCESS: 'success',
+};
+
+const glassPanel = {
+  background: 'rgba(18, 18, 42, 0.5)',
+  backdropFilter: 'blur(12px)',
+  border: '1px solid rgba(99, 102, 241, 0.1)',
+  borderRadius: 3,
+};
 
 function Logging() {
-
-  interface LogData {
-    LogLevel: string;
-    LogActivity: string;
-    LogData: string;
-    LogDetails: string;
-  }
-  
   const [data, setData] = useState<LogData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [filteredData, setFilteredData] = useState<LogData[]>([]);
-  const [isFilterApplied, setIsFilterApplied] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [filterDate, setFilterDate] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 100;
-  const [filterdate, setFilterDate] = useState("");
 
-  useEffect(() => {
-    fetchData();
-  }, [currentPage]);
+  useEffect(() => { fetchData(); }, [currentPage, filterDate]);
 
   const fetchData = async () => {
+    setLoading(true);
     try {
-      if (!filterdate) {
-        const url = `logging?page=${currentPage}`
-        axiosService
-          .get(`${getBaseURL()}/api/${url}`)
-          .then((response) => {
-            const { logs } = response.data;
-            setData(logs);
-          });
+      if (!filterDate) {
+        const resp = await axiosService.get(`${getBaseURL()}/api/logging?page=${currentPage}`);
+        setData(resp.data.logs || []);
+        setFilteredData([]);
       } else {
-        const url = `logging?filterdate=${filterdate}&pages=${currentPage}`;
-        axiosService.get(`${getBaseURL()}/api/${url}`)
-          .then((response) => {
-            const logs = response.data.filtered_loggings; 
-            setFilteredData(logs);
-          });
+        const resp = await axiosService.get(`${getBaseURL()}/api/logging?filterdate=${filterDate}&pages=${currentPage}`);
+        setFilteredData(resp.data.filtered_loggings || []);
       }
-      setIsLoading(false);
     } catch (error) {
-      console.error("Error fetching data:", error);
+      console.error('Error fetching logs:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handlefilterdate = async () => {
-    if (filterdate) {
-      const formData = new FormData();
-      formData.append("date", filterdate); 
-      try {
-        const url = `logging?filterdate=${filterdate}&pages=${currentPage}`;
-        axiosService.get(`${getBaseURL()}/api/${url}`)
-          .then((response) => {
-            setFilteredData(response.data["filtered_loggings"]);
-            setIsFilterApplied(true);
-          });
-      } catch (error) {
-        console.log("Error in posting data :", error);
-      }
-    } else {
-      console.log("Please select the date before applying the filter");
-    }
-  };
+  const displayData = filterDate ? filteredData : data;
 
-  const handleClearFilter = () => {
-    setFilterDate(""); // Clear filter date
-    setIsFilterApplied(false); // Reset filter applied state
-    setCurrentPage(1);
-  };
-
-  // Render either filtered data or all data based on filter applied state
-  const renderedData = isFilterApplied ? filteredData : data;
-
-  const downloadLogFile = async () => {
-    try {
-      const response = await axiosService.get(`${getBaseURL()}/api/loggingDownload`);
-      const data = response.data;
-  
-      const formattedLog = data
-        .map((entry: LogData) => JSON.stringify(entry))
-        .join("\n");
-  
-      const logBlob = new Blob([formattedLog], {
-        type: "text/plain",
-      });
-  
-      FileSaver.saveAs(logBlob, "Application.log");
-    } catch (error) {
-      console.log("error", error);
-    }
-  };
-    
-  const downloadDebugLog = async () => {
-    try {
-      const response = await axiosService(`${getBaseURL()}/api/download_logs`, {
-        responseType: 'blob',
-      });
-      const blob = new Blob([response.data], { type: 'application/zip' });
-
-      const link = document.createElement('a');
-      link.href = window.URL.createObjectURL(blob);
-      link.download = 'debug_logs.zip';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch {
-      alert("Error while downloading debug logs.");
-    }
-  };
-
-  const handlerenderpreviouspage = async () => {
-    setCurrentPage((prevPage) => Math.max(prevPage - 1, 1));
-  };
- 
-  const handlerendernextpage = async () => {
-    setCurrentPage((prevPage) => prevPage + 1);
+  const downloadLogs = () => {
+    axiosService
+      .get(`${getBaseURL()}/account/api/download_logs/`, { responseType: 'blob' })
+      .then((resp) => {
+        const blob = new Blob([resp.data], { type: 'application/zip' });
+        FileSaver.saveAs(blob, 'logs.zip');
+      })
+      .catch((err) => console.error('Download error:', err));
   };
 
   return (
-    <Box
-      display="flex"
-      height="700px"
-      width="1300px"
-      padding="2%"
-      overflow="hidden"
-      justifyContent="center"
-      alignItems="center"
-      minWidth="1300px"
-    >
-      <Box overflow="auto">
-        <Box display="flex" justifyContent="center">
-          <Box padding={1}>
-            <Button onClick={downloadDebugLog}>Download Debug logs</Button>
-          </Box>
-          <Box padding={1}>
-            <Button onClick={downloadLogFile}>Download Application log</Button>
-          </Box>
-          <Box padding={1}>
-            <Input
-              type="date"
-              value={filterdate}
-              onChange={(e) => setFilterDate(e.target.value)}
-            />
-            {isFilterApplied ? (
-              <Button onClick={handleClearFilter}>Clear</Button>
-            ) : (
-              <Button onClick={handlefilterdate}>Apply</Button>
-            )}
-          </Box>
-        </Box>
-        <TableContainer style={{ overflowY: 'scroll', overflowX: 'scroll' }}>
-          <Table size="small">
+    <ThemedLayout>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h5" fontWeight={700} className="gradient-text" gutterBottom sx={{ fontSize: { xs: '1.3rem', sm: '1.5rem' } }}>
+          Activity Logs
+        </Typography>
+        <Typography variant="body2" sx={{ color: '#94a3b8' }}>
+          View and export your system activity logs
+        </Typography>
+      </Box>
+
+      {/* Controls */}
+      <Paper elevation={0} sx={{ p: { xs: 1.5, sm: 2 }, mb: 3, ...glassPanel }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+          <TextField
+            type="date"
+            size="small"
+            label="Filter by date"
+            InputLabelProps={{ shrink: true }}
+            value={filterDate}
+            onChange={(e) => { setFilterDate(e.target.value); setCurrentPage(1); }}
+            sx={{ minWidth: { xs: '100%', sm: 180 } }}
+          />
+          {filterDate && (
+            <Button variant="outlined" size="small" startIcon={<Clear />} onClick={() => { setFilterDate(''); setCurrentPage(1); }}>
+              Clear
+            </Button>
+          )}
+          <Box sx={{ flexGrow: 1 }} />
+          <Button variant="contained" size="small" startIcon={<FileDownload />} onClick={downloadLogs}>
+            Export Logs
+          </Button>
+        </Stack>
+      </Paper>
+
+      {/* Table */}
+      <Paper elevation={0} sx={{ ...glassPanel, overflow: 'hidden' }}>
+        <TableContainer sx={{ maxHeight: 'calc(100vh - 340px)', overflowX: 'auto' }}>
+          <Table stickyHeader size="small" sx={{ minWidth: 600 }}>
             <TableHead>
               <TableRow>
-                <TableCell width="200px">Level</TableCell>
-                <TableCell width="200px">Action</TableCell>
-                <TableCell width="200px">Details</TableCell>
-                <TableCell width="200px">Created Time</TableCell>
+                {['Level', 'Activity', 'Data', 'Details'].map(h => (
+                  <TableCell key={h} sx={{ fontWeight: 600, background: 'rgba(18,18,42,0.9)', color: '#94a3b8', borderColor: 'rgba(99,102,241,0.06)' }}>
+                    {h}
+                  </TableCell>
+                ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={4} style={{ textAlign: 'center' }}>
-                    Loading...
-                  </TableCell>
-                </TableRow>
-              ) : renderedData && renderedData.length > 0 ? (
-                renderedData.map((row, rowIndex) => (
-                  <TableRow key={rowIndex}>
-                    <TableCell>{row.LogLevel}</TableCell>
-                    <TableCell>{row.LogActivity}</TableCell>
-                    <TableCell>{row.LogData}</TableCell>
-                    <TableCell>{row.LogDetails}</TableCell>
+              {loading ? (
+                Array.from({ length: 8 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {[1, 2, 3, 4].map((c) => (
+                      <TableCell key={c} sx={{ borderColor: 'rgba(99,102,241,0.04)' }}>
+                        <Skeleton width={c === 1 ? 60 : '80%'} sx={{ bgcolor: 'rgba(99,102,241,0.06)' }} />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : displayData.length > 0 ? (
+                displayData.map((row, i) => (
+                  <TableRow key={i} sx={{ '&:hover': { background: 'rgba(99,102,241,0.03)' } }}>
+                    <TableCell sx={{ borderColor: 'rgba(99,102,241,0.04)' }}>
+                      <Chip
+                        label={row.LogLevel}
+                        size="small"
+                        color={levelColors[row.LogLevel?.toUpperCase()] || 'default'}
+                        variant="outlined"
+                        sx={{ fontSize: '0.7rem' }}
+                      />
+                    </TableCell>
+                    <TableCell sx={{ borderColor: 'rgba(99,102,241,0.04)', color: '#e2e8f0' }}>{row.LogActivity}</TableCell>
+                    <TableCell sx={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderColor: 'rgba(99,102,241,0.04)', color: '#94a3b8' }}>
+                      {row.LogData}
+                    </TableCell>
+                    <TableCell sx={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderColor: 'rgba(99,102,241,0.04)', color: '#94a3b8' }}>
+                      {row.LogDetails}
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={4} style={{ textAlign: 'center' }}>
-                    No more logs available
+                  <TableCell colSpan={4} align="center" sx={{ py: 6, borderColor: 'rgba(99,102,241,0.04)' }}>
+                    <FilterAlt sx={{ fontSize: 36, mb: 1, color: '#475569' }} />
+                    <Typography variant="body2" sx={{ color: '#64748b' }}>No logs found</Typography>
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
         </TableContainer>
-        <Box display="flex" justifyContent="space-between" paddingTop="30px">
-          <Button
-            onClick={handlerenderpreviouspage}
-            disabled={currentPage === 1}
-          >
+
+        {/* Pagination */}
+        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, p: 1.5, borderTop: '1px solid rgba(99,102,241,0.06)' }}>
+          <Button size="small" disabled={currentPage <= 1} onClick={() => setCurrentPage(p => p - 1)} sx={{ color: '#94a3b8' }}>
             Previous
           </Button>
-          {renderedData && renderedData.length > 0 && (
-            <Button
-              onClick={handlerendernextpage}
-              disabled={renderedData.length < itemsPerPage}
-            >
-              Next
-            </Button>
-          )}
+          <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', color: '#64748b' }}>
+            Page {currentPage}
+          </Typography>
+          <Button size="small" disabled={displayData.length < itemsPerPage} onClick={() => setCurrentPage(p => p + 1)} sx={{ color: '#94a3b8' }}>
+            Next
+          </Button>
         </Box>
-      </Box>
-    </Box>
+      </Paper>
+    </ThemedLayout>
   );
 }
 

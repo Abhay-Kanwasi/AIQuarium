@@ -1,663 +1,858 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
-    Button,
-    CircularProgress,
-  Container,
+  Box,
+  Button,
+  CircularProgress,
+  Collapse,
+  Divider,
+  Drawer,
   FormControl,
-  InputLabel,
+  IconButton,
+  List,
+  ListItemButton,
+  ListItemText,
   MenuItem,
-  TextField,
-  Typography,
+  Select,
   Snackbar,
   Alert,
   Stack,
-  Paper,
-  ThemeProvider,
-  CssBaseline,
-  Box,
-  useMediaQuery,
-  Divider,
-  IconButton,
+  TextField,
   Tooltip,
-  LinearProgress,
-  Fade,
-  Avatar,
-  List,
-  ListItem,
-  Select
+  Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
-
-import { 
-  ContentCopy, 
-  Send, 
-  Refresh, 
-  LightbulbOutlined,
-  FormatQuote,
+import {
+  Add,
+  Chat,
+  ChevronLeft,
+  ContentCopy,
+  DeleteOutline,
+  Menu as MenuIcon,
   PersonOutline,
+  Send,
+  Settings,
   SmartToy,
 } from '@mui/icons-material';
 
-import { useNavigate } from 'react-router-dom';
-import HeaderBar from '../header/Header';
-import { createAppTheme } from '../../themes/CustomTheme';
+import ThemedLayout from '../layout/ThemedLayout';
+import MarkdownContent from '../common/MarkdownContent';
 import axiosService, { getBaseURL } from '../../helpers/axios';
 
+/* ── types ──────────────────────────────────────────────────── */
+
 interface Message {
+  id?: number;
   role: 'user' | 'assistant';
   content: string;
-  timestamp: Date;
+  created_at: string;
 }
 
-interface ChatResponse {
-  response: string;
+interface Conversation {
+  id: number;
+  title: string;
   model: string;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
 }
 
-type ModelOption = {
+interface ConversationDetail {
+  id: number;
+  title: string;
+  model: string;
+  messages: Message[];
+}
+
+interface ModelOption {
   value: string;
   label: string;
   description: string;
+}
+
+/* ── constants ──────────────────────────────────────────────── */
+
+const SIDEBAR_W = 280;
+
+const glass = {
+  background: 'rgba(18, 18, 42, 0.5)',
+  backdropFilter: 'blur(12px)',
+  border: '1px solid rgba(99, 102, 241, 0.1)',
 };
 
-// Tips for effective chatting
-const chatTips = [
-  "Ask clear, specific questions for better responses",
-  "Try different models for different types of tasks",
-  "Use LLaMa models for creative or reasoning tasks",
-  "Qwen Coder works best for programming tasks",
-  "You can reset the conversation at any time"
+const SUGGESTIONS = [
+  'Explain how transformers work in NLP',
+  'Write a Python script using LangChain',
+  'Compare REST vs GraphQL APIs',
+  'How does backpropagation work?',
 ];
 
-type ThemeMode = 'light' | 'dark';
+/* ── helpers ────────────────────────────────────────────────── */
+
+function relativeTime(dateStr: string): string {
+  const now = Date.now();
+  const then = new Date(dateStr).getTime();
+  const diff = now - then;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+/* ── component ──────────────────────────────────────────────── */
 
 const ChatInterface: React.FC = () => {
-    const [messages, setMessages] = useState<Message[]>([]);
-    const [inputText, setInputText] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [progress, setProgress] = useState(0); 
-    const [error, setError] = useState('');
-    const [copied, setCopied] = useState(false);
-    const [showTips, setShowTips] = useState(false);
-    const [temperature, setTemperature] = useState(0.7);
-    const [maxTokens, setMaxTokens] = useState(800);
-    const [showSettings, setShowSettings] = useState(false);
-    const [models, setModels] = useState<ModelOption[]>([]);
-    const [selectedModel, setSelectedModel] = useState<string>('');
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-    const navigate = useNavigate();
-    const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
-    const [mode, setMode] = useState<ThemeMode>(prefersDarkMode ? 'dark' : 'light');
-    const theme = useMemo(() => createAppTheme(mode), [mode]);
-    const messagesEndRef = useRef<HTMLDivElement>(null);
-    
-    const fetchModels = async () => {
-        try {
-            const resp = await axiosService.get(`${getBaseURL()}/ai/groq_powered_models/`);
-            const modelData: ModelOption[] = resp.data.models;
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [inputText, setInputText] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [copySnack, setCopySnack] = useState(false);
 
-            setModels(modelData);
-            if (modelData.length > 0) {
-            setSelectedModel(modelData[0].value); 
-            }
-        } catch (error) {
-            console.error('Error fetching models:', error);
-        }
-    };
+  const [models, setModels] = useState<ModelOption[]>([]);
+  const [selectedModel, setSelectedModel] = useState('');
+  const [temperature, setTemperature] = useState(0.7);
+  const [maxTokens, setMaxTokens] = useState(800);
+  const [showSettings, setShowSettings] = useState(false);
 
-    useEffect(() => {
-        fetchModels()
-      if (copied) {
-          const timer = setTimeout(() => setCopied(false), 2000);
-          return () => clearTimeout(timer);
+  const [sidebarOpen, setSidebarOpen] = useState(!isMobile);
+  const [convoLoading, setConvoLoading] = useState(true);
+
+  const [streamingText, setStreamingText] = useState<string | null>(null);
+
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const streamTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const busy = loading || streamingText !== null;
+
+  /* ── data fetching ─────────────────────────────────────── */
+
+  const fetchConversations = useCallback(async () => {
+    try {
+      const resp = await axiosService.get(`${getBaseURL()}/ai/conversations/`);
+      setConversations(resp.data);
+    } catch {
+      /* silent */
+    } finally {
+      setConvoLoading(false);
+    }
+  }, []);
+
+  const loadConversation = useCallback(
+    async (id: number) => {
+      if (streamTimerRef.current) {
+        clearTimeout(streamTimerRef.current);
+        streamTimerRef.current = null;
       }
-    }, [copied]);
+      setStreamingText(null);
+      setActiveId(id);
+      setMessages([]);
+      try {
+        const resp = await axiosService.get<ConversationDetail>(
+          `${getBaseURL()}/ai/conversations/${id}/`,
+        );
+        setMessages(resp.data.messages);
+        if (resp.data.model) setSelectedModel(resp.data.model);
+      } catch {
+        setError('Failed to load conversation.');
+      }
+      if (isMobile) setSidebarOpen(false);
+    },
+    [isMobile],
+  );
 
-    // Simulate progress during loading
-    useEffect(() => {
-        let timer: ReturnType<typeof setTimeout> | ReturnType<typeof setInterval>;
-        if (loading) {
-            setProgress(0);
-            timer = setInterval(() => {
-                setProgress(prev => {
-                    const increment = prev < 30 ? 10 : prev < 60 ? 5 : 1;
-                    return Math.min(prev + increment, 90);
-                });
-            }, 500);
-        } else {
-            setProgress(100);
-            timer = setTimeout(() => setProgress(0), 1000);
-        }
-        return () => clearInterval(timer as number);
-    }, [loading]);
+  useEffect(() => {
+    fetchConversations();
+    axiosService
+      .get(`${getBaseURL()}/ai/groq_powered_models/`)
+      .then((resp) => {
+        const data: ModelOption[] = resp.data.models;
+        setModels(data);
+        if (data.length > 0) setSelectedModel(data[0].value);
+      })
+      .catch(() => {});
+  }, [fetchConversations]);
 
-    // Scroll to bottom when new messages are added
-    useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages]);
-
-    const sendMessage = async () => {
-        if (!inputText.trim()) {
-            setError('Please enter a message');
-            return;
-        }
-
-        const userMessage: Message = {
-            role: 'user',
-            content: inputText,
-            timestamp: new Date()
-        };
-
-        setMessages(prev => [...prev, userMessage]);
-        setInputText('');
-        setLoading(true);
-        setError('');
-        try {
-            const payload = {
-                model: selectedModel,
-                messages: [...messages, userMessage].map(msg => ({
-                    role: msg.role,
-                    content: msg.content
-                })),
-                temperature: temperature,
-                max_tokens: maxTokens
-            };
-
-            const response = await axiosService.post<ChatResponse>(
-                `${getBaseURL()}/ai/groq_powered_chat/`,
-                payload
-            );
-            
-            const assistantMessage: Message = {
-                role: 'assistant',
-                content: response.data.response,
-                timestamp: new Date()
-            };
-
-            setMessages(prev => [...prev, assistantMessage]);
-        } catch (err) {
-            console.error(err);
-            setError('Network error. Please try again.');
-        } finally {
-            setLoading(false);
-        }
+  useEffect(() => {
+    return () => {
+      if (streamTimerRef.current) clearTimeout(streamTimerRef.current);
     };
+  }, []);
 
-    const copyToClipboard = (text: string) => {
-        navigator.clipboard.writeText(text);
-        // Use a separate state or timeout to avoid affecting other states
-        const timer = setTimeout(() => {
-            // Just show a brief indication without affecting main copied state
-        }, 100);
-        return () => clearTimeout(timer);
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, streamingText]);
+
+  /* ── actions ───────────────────────────────────────────── */
+
+  const startNewChat = () => {
+    if (streamTimerRef.current) {
+      clearTimeout(streamTimerRef.current);
+      streamTimerRef.current = null;
+    }
+    setStreamingText(null);
+    setActiveId(null);
+    setMessages([]);
+    setError('');
+    inputRef.current?.focus();
+    if (isMobile) setSidebarOpen(false);
+  };
+
+  const deleteConversation = async (id: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await axiosService.delete(`${getBaseURL()}/ai/conversations/${id}/`);
+      if (activeId === id) startNewChat();
+      fetchConversations();
+    } catch {
+      setError('Failed to delete conversation.');
+    }
+  };
+
+  const streamResponse = (fullText: string) => {
+    const sentences = fullText.split(/(?<=[.!?\n])\s+/);
+    let shown = 0;
+
+    setStreamingText('');
+
+    const tick = () => {
+      shown += 1;
+      if (shown >= sentences.length) {
+        setStreamingText(null);
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: fullText, created_at: new Date().toISOString() },
+        ]);
+        fetchConversations();
+        return;
+      }
+      setStreamingText(sentences.slice(0, shown).join(' '));
+      const delay = Math.min(60 + sentences[shown - 1].length * 1.2, 180);
+      streamTimerRef.current = setTimeout(tick, delay);
     };
+    tick();
+  };
 
-    const formatTime = (date: Date) => {
-        return date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+  const sendMessage = async (overrideText?: string) => {
+    const text = overrideText || inputText;
+    if (!text.trim() || busy) return;
+
+    const userMsg: Message = {
+      role: 'user',
+      content: text,
+      created_at: new Date().toISOString(),
     };
+    setMessages((prev) => [...prev, userMsg]);
+    setInputText('');
+    setLoading(true);
+    setError('');
 
-    const resetConversation = () => {
-        setMessages([]);
-    };
+    try {
+      const resp = await axiosService.post(`${getBaseURL()}/ai/groq_powered_chat/`, {
+        conversation_id: activeId,
+        message: text,
+        model: selectedModel,
+        temperature,
+        max_tokens: maxTokens,
+      });
 
-    const toggleTheme = () => {
-        setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
-    };
+      if (!activeId && resp.data.conversation_id) {
+        setActiveId(resp.data.conversation_id);
+      }
 
-    const handleBackToHome = () => {
-        navigate("/dashboard");
-    };
+      setLoading(false);
+      streamResponse(resp.data.response);
+    } catch {
+      setError('Failed to get a response. Please try again.');
+      setLoading(false);
+    }
+  };
 
-    const getRandomTip = () => {
-        return chatTips[Math.floor(Math.random() * chatTips.length)];
-    };
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
 
-    const handleKeyPress = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            sendMessage();
-        }
-    };
+  const copyText = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopySnack(true);
+  };
 
-    return (
-        <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <Box 
-                sx={{ 
-                    minHeight: '100vh',
-                    width: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    backgroundColor: theme.palette.background.default,
-                    backgroundImage: mode === 'light' 
-                        ? 'radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.1), rgba(255, 255, 255, 0) 70%)'
-                        : 'radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.05), rgba(15, 23, 42, 0) 70%)',
-                }}
+  /* ── sidebar ───────────────────────────────────────────── */
+
+  const sidebarContent = (
+    <Box
+      sx={{
+        width: SIDEBAR_W,
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        background: 'rgba(6, 6, 15, 0.6)',
+        backdropFilter: 'blur(12px)',
+        borderRight: '1px solid rgba(99,102,241,0.08)',
+      }}
+    >
+      <Box sx={{ p: 1.5, display: 'flex', gap: 1 }}>
+        <Button
+          fullWidth
+          variant="outlined"
+          startIcon={<Add />}
+          onClick={startNewChat}
+          sx={{
+            borderColor: 'rgba(99,102,241,0.2)',
+            color: '#e2e8f0',
+            textTransform: 'none',
+            fontWeight: 500,
+            '&:hover': {
+              borderColor: 'rgba(99,102,241,0.4)',
+              background: 'rgba(99,102,241,0.06)',
+            },
+          }}
+        >
+          New Chat
+        </Button>
+        {isMobile && (
+          <IconButton onClick={() => setSidebarOpen(false)} sx={{ color: '#64748b' }}>
+            <ChevronLeft />
+          </IconButton>
+        )}
+      </Box>
+
+      <Divider sx={{ borderColor: 'rgba(99,102,241,0.06)' }} />
+
+      <List sx={{ flex: 1, overflow: 'auto', px: 1, py: 0.5 }}>
+        {convoLoading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <CircularProgress size={22} sx={{ color: '#6366f1' }} />
+          </Box>
+        ) : conversations.length === 0 ? (
+          <Typography
+            variant="caption"
+            sx={{ display: 'block', textAlign: 'center', py: 4, color: '#475569' }}
+          >
+            No conversations yet
+          </Typography>
+        ) : (
+          conversations.map((c) => (
+            <ListItemButton
+              key={c.id}
+              selected={activeId === c.id}
+              onClick={() => loadConversation(c.id)}
+              sx={{
+                borderRadius: 1.5,
+                mb: 0.25,
+                py: 1,
+                px: 1.5,
+                '&.Mui-selected': {
+                  background: 'rgba(99,102,241,0.1)',
+                  '&:hover': { background: 'rgba(99,102,241,0.15)' },
+                },
+                '&:hover': { background: 'rgba(255,255,255,0.03)' },
+                '&:hover .delete-btn': { opacity: 1 },
+              }}
             >
-                <HeaderBar
-                    mode={mode}
-                    toggleTheme={toggleTheme}
-                    handleBackToHome={handleBackToHome}
+              <ListItemText
+                primary={c.title}
+                secondary={relativeTime(c.updated_at)}
+                primaryTypographyProps={{
+                  noWrap: true,
+                  fontSize: '0.84rem',
+                  fontWeight: activeId === c.id ? 600 : 400,
+                  color: activeId === c.id ? '#e2e8f0' : '#94a3b8',
+                }}
+                secondaryTypographyProps={{
+                  fontSize: '0.7rem',
+                  color: '#475569',
+                }}
+              />
+              <IconButton
+                className="delete-btn"
+                size="small"
+                onClick={(e) => deleteConversation(c.id, e)}
+                sx={{
+                  opacity: 0,
+                  transition: 'opacity 0.15s',
+                  color: '#64748b',
+                  '&:hover': { color: '#ef4444' },
+                  ml: 0.5,
+                }}
+              >
+                <DeleteOutline sx={{ fontSize: 16 }} />
+              </IconButton>
+            </ListItemButton>
+          ))
+        )}
+      </List>
+    </Box>
+  );
+
+  /* ── message bubble ────────────────────────────────────── */
+
+  const renderBubble = (
+    role: 'user' | 'assistant',
+    content: string,
+    key: string | number,
+  ) => (
+    <Box
+      key={key}
+      sx={{
+        display: 'flex',
+        gap: 1.5,
+        mb: 2.5,
+        '&:hover .msg-actions': { opacity: 1 },
+      }}
+    >
+      <Box
+        sx={{
+          width: 32,
+          height: 32,
+          minWidth: 32,
+          borderRadius: '50%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+          mt: 0.25,
+          ...(role === 'user'
+            ? { background: 'linear-gradient(135deg, #6366f1, #a855f7)' }
+            : {
+                background: 'rgba(18,18,42,0.8)',
+                border: '1px solid rgba(99,102,241,0.15)',
+              }),
+        }}
+      >
+        {role === 'user' ? (
+          <PersonOutline sx={{ fontSize: 16, color: '#fff' }} />
+        ) : (
+          <SmartToy sx={{ fontSize: 16, color: '#6366f1' }} />
+        )}
+      </Box>
+
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            fontWeight: 600,
+            color: role === 'user' ? '#e2e8f0' : '#a5b4fc',
+            display: 'block',
+            mb: 0.3,
+          }}
+        >
+          {role === 'user' ? 'You' : 'Assistant'}
+        </Typography>
+
+        {role === 'assistant' ? (
+          <MarkdownContent content={content} />
+        ) : (
+          <Typography
+            variant="body2"
+            sx={{ color: '#e2e8f0', whiteSpace: 'pre-wrap', lineHeight: 1.7 }}
+          >
+            {content}
+          </Typography>
+        )}
+
+        {role === 'assistant' && (
+          <Box
+            className="msg-actions"
+            sx={{ mt: 0.5, opacity: 0, transition: 'opacity 0.15s' }}
+          >
+            <Tooltip title="Copy">
+              <IconButton
+                size="small"
+                onClick={() => copyText(content)}
+                sx={{ color: '#475569', '&:hover': { color: '#a5b4fc' } }}
+              >
+                <ContentCopy sx={{ fontSize: 14 }} />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        )}
+      </Box>
+    </Box>
+  );
+
+  /* ── empty state ───────────────────────────────────────── */
+
+  const emptyState = (
+    <Box
+      sx={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        px: 3,
+      }}
+    >
+      <Box
+        sx={{
+          width: 56,
+          height: 56,
+          borderRadius: '50%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background:
+            'linear-gradient(135deg, rgba(99,102,241,0.15), rgba(168,85,247,0.15))',
+          mb: 2,
+        }}
+      >
+        <SmartToy sx={{ fontSize: 28, color: '#6366f1' }} />
+      </Box>
+      <Typography variant="h5" fontWeight={600} sx={{ color: '#f1f5f9', mb: 0.5 }}>
+        How can I help?
+      </Typography>
+      <Typography
+        variant="body2"
+        sx={{ color: '#64748b', mb: 4, textAlign: 'center', maxWidth: 360 }}
+      >
+        Ask anything — code, ML concepts, debugging help, or just have a conversation.
+      </Typography>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+          gap: 1.5,
+          width: '100%',
+          maxWidth: 520,
+        }}
+      >
+        {SUGGESTIONS.map((s) => (
+          <Button
+            key={s}
+            variant="outlined"
+            onClick={() => sendMessage(s)}
+            sx={{
+              textTransform: 'none',
+              textAlign: 'left',
+              justifyContent: 'flex-start',
+              borderColor: 'rgba(99,102,241,0.15)',
+              color: '#94a3b8',
+              fontSize: '0.82rem',
+              px: 2,
+              py: 1.5,
+              borderRadius: 2,
+              lineHeight: 1.4,
+              '&:hover': {
+                borderColor: 'rgba(99,102,241,0.3)',
+                background: 'rgba(99,102,241,0.05)',
+              },
+            }}
+          >
+            {s}
+          </Button>
+        ))}
+      </Box>
+    </Box>
+  );
+
+  /* ── main render ───────────────────────────────────────── */
+
+  const hasContent = messages.length > 0 || streamingText !== null;
+
+  return (
+    <ThemedLayout maxWidth={false} noPadding>
+      <Box sx={{ flex: 1, display: 'flex', overflow: 'hidden', minHeight: 0 }}>
+        {/* Sidebar */}
+        {isMobile ? (
+          <Drawer
+            open={sidebarOpen}
+            onClose={() => setSidebarOpen(false)}
+            PaperProps={{
+              sx: { background: 'transparent', border: 'none', boxShadow: 'none' },
+            }}
+          >
+            {sidebarContent}
+          </Drawer>
+        ) : (
+          <Box
+            sx={{
+              width: sidebarOpen ? SIDEBAR_W : 0,
+              flexShrink: 0,
+              overflow: 'hidden',
+              transition: 'width 0.2s ease',
+            }}
+          >
+            {sidebarOpen && sidebarContent}
+          </Box>
+        )}
+
+        {/* Main chat area */}
+        <Box
+          sx={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            minWidth: 0,
+          }}
+        >
+          {/* Header bar */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              px: { xs: 1.5, sm: 2 },
+              py: 1,
+              borderBottom: '1px solid rgba(99,102,241,0.06)',
+              background: 'rgba(6,6,15,0.3)',
+              backdropFilter: 'blur(8px)',
+              flexShrink: 0,
+            }}
+          >
+            <Tooltip title={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}>
+              <IconButton
+                size="small"
+                onClick={() => setSidebarOpen((p) => !p)}
+                sx={{ color: '#64748b' }}
+              >
+                <MenuIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+
+            <Chat sx={{ fontSize: 18, color: '#6366f1' }} />
+            <Typography
+              variant="subtitle2"
+              fontWeight={600}
+              sx={{ color: '#e2e8f0', mr: 'auto' }}
+            >
+              Groq Chat
+            </Typography>
+
+            <FormControl size="small" sx={{ minWidth: 160 }}>
+              <Select
+                value={selectedModel}
+                onChange={(e) => setSelectedModel(e.target.value)}
+                sx={{
+                  fontSize: '0.78rem',
+                  color: '#94a3b8',
+                  '.MuiOutlinedInput-notchedOutline': {
+                    borderColor: 'rgba(99,102,241,0.12)',
+                  },
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: 'rgba(99,102,241,0.25)',
+                  },
+                  height: 34,
+                }}
+              >
+                {models.map((m) => (
+                  <MenuItem key={m.value} value={m.value} sx={{ fontSize: '0.82rem' }}>
+                    {m.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
+            <Tooltip title="Settings">
+              <IconButton
+                size="small"
+                onClick={() => setShowSettings((p) => !p)}
+                sx={{ color: showSettings ? '#a855f7' : '#64748b' }}
+              >
+                <Settings fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* Settings panel */}
+          <Collapse in={showSettings}>
+            <Box
+              sx={{
+                px: { xs: 2, sm: 3 },
+                py: 1.5,
+                borderBottom: '1px solid rgba(99,102,241,0.06)',
+                background: 'rgba(18,18,42,0.3)',
+              }}
+            >
+              <Stack direction="row" spacing={2} sx={{ maxWidth: 400 }}>
+                <TextField
+                  label="Temperature"
+                  type="number"
+                  size="small"
+                  fullWidth
+                  value={temperature}
+                  onChange={(e) => setTemperature(parseFloat(e.target.value))}
+                  inputProps={{ min: 0, max: 1, step: 0.1 }}
+                  helperText="0 = focused, 1 = creative"
                 />
-                
-                <Box sx={{ display: 'flex', flexDirection: 'row', flexGrow: 1, width: '100%' }}>
-                    
-                    {/* Main Content */}
-                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', width: 'calc(100% - 40px)' }}>
-                        <Container maxWidth="lg" sx={{ mt: 4, mb: 8, display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%' }}>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                                <Typography variant="h4" sx={{ fontWeight: 'bold' }}>Groq-Powered Chat</Typography>
-                                <Box sx={{ display: 'flex', gap: 1 }}>
-                                    <Tooltip title={showSettings ? "Hide model settings" : "Show model settings"}>
-                                        <IconButton 
-                                            onClick={() => setShowSettings(!showSettings)} 
-                                            color={showSettings ? "primary" : "default"}
-                                        >
-                                            <SmartToy />
-                                        </IconButton>
-                                    </Tooltip>
-                                    <Tooltip title={showTips ? "Hide chat tips" : "Show chat tips"}>
-                                        <IconButton 
-                                            onClick={() => setShowTips(!showTips)} 
-                                            color={showTips ? "primary" : "default"}
-                                        >
-                                            <LightbulbOutlined />
-                                        </IconButton>
-                                    </Tooltip>
-                                </Box>
-                            </Box>
-
-                            {showTips && (
-                                <Paper elevation={1} sx={{ p: 2, mb: 3, borderLeft: `4px solid ${theme.palette.primary.main}` }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                        <FormatQuote sx={{ mr: 1, transform: 'scaleX(-1)' }} color="primary" />
-                                        <Typography variant="body1" fontStyle="italic">{getRandomTip()}</Typography>
-                                        <FormatQuote sx={{ ml: 1 }} color="primary" />
-                                    </Box>
-                                </Paper>
-                            )}
-
-                            {showSettings && (
-                                <Paper
-                                    elevation={3}
-                                    sx={{
-                                        p: 3,
-                                        mb: 3,
-                                        borderRadius: 2,
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            boxShadow: mode === 'light' ? '0 8px 16px rgba(0,0,0,0.1)' : '0 8px 16px rgba(0,0,0,0.3)'
-                                        }
-                                    }}
-                                >
-                                    <Typography variant="h6" gutterBottom>Model Settings</Typography>
-                                    <Stack spacing={3}>
-                                         <FormControl fullWidth>
-                                            <InputLabel id="model-select-label">AI Model</InputLabel>
-                                            <Select
-                                                labelId="model-select-label"
-                                                value={selectedModel}
-                                                label="AI Model"
-                                                onChange={(e) => setSelectedModel(e.target.value)}
-                                                sx={{ borderRadius: 1.5 }}
-                                            >
-                                                {models.map((m) => (
-                                                <MenuItem key={m.value} value={m.value}>
-                                                    <Box>
-                                                    <Typography variant="body1">{m.label}</Typography>
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        {m.description}
-                                                    </Typography>
-                                                    </Box>
-                                                </MenuItem>
-                                                ))}
-                                            </Select>
-                                            </FormControl>
-                                        <Box sx={{ display: 'flex', gap: 2, flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
-                                            <TextField
-                                                label="Temperature"
-                                                type="number"
-                                                fullWidth
-                                                value={temperature}
-                                                onChange={(e) => setTemperature(parseFloat(e.target.value))}
-                                                inputProps={{ min: 0, max: 1, step: 0.1 }}
-                                                helperText="Lower = more deterministic (0-1)"
-                                                sx={{ borderRadius: 1.5 }}
-                                            />
-                                            <TextField
-                                                label="Max Tokens"
-                                                type="number"
-                                                fullWidth
-                                                value={maxTokens}
-                                                onChange={(e) => setMaxTokens(parseInt(e.target.value))}
-                                                inputProps={{ min: 100, max: 4000, step: 100 }}
-                                                helperText="Response length limit"
-                                                sx={{ borderRadius: 1.5 }}
-                                            />
-                                        </Box>
-                                    </Stack>
-                                </Paper>
-                            )}
-
-                            <Paper
-                                elevation={3}
-                                sx={{
-                                    borderRadius: 2,
-                                    flexGrow: 1,
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    mb: 2,
-                                    maxHeight: showSettings ? 'calc(100vh - 450px)' : 'calc(100vh - 300px)',
-                                    transition: 'all 0.3s ease',
-                                    '&:hover': {
-                                        boxShadow: mode === 'light' ? '0 8px 16px rgba(0,0,0,0.1)' : '0 8px 16px rgba(0,0,0,0.3)'
-                                    }
-                                }}
-                            >
-                                <List
-                                    sx={{
-                                        p: 2,
-                                        flexGrow: 1,
-                                        overflow: 'auto',
-                                        backgroundColor: mode === 'light' ? 'rgba(0,0,0,0.01)' : 'rgba(255,255,255,0.01)',
-                                    }}
-                                >
-                                    {messages.length === 0 ? (
-                                        <Box 
-                                            sx={{ 
-                                                display: 'flex', 
-                                                flexDirection: 'column', 
-                                                alignItems: 'center', 
-                                                justifyContent: 'center',
-                                                height: '100%',
-                                                opacity: 0.7 
-                                            }}
-                                        >
-                                            <SmartToy sx={{ fontSize: 60, mb: 2, opacity: 0.5 }} />
-                                            <Typography variant="h6">Start a conversation</Typography>
-                                            <Typography variant="body2" color="text.secondary" align="center" sx={{ mt: 1, maxWidth: '80%' }}>
-                                                Send a message to begin chatting with the AI assistant
-                                            </Typography>
-                                        </Box>
-                                    ) : (
-                                        messages.map((message, index) => (
-                                            <ListItem
-                                                key={index}
-                                                sx={{
-                                                    display: 'flex',
-                                                    flexDirection: 'column',
-                                                    alignItems: message.role === 'user' ? 'flex-end' : 'flex-start',
-                                                    px: 0,
-                                                    py: 1
-                                                }}
-                                            >
-                                                <Box
-                                                    sx={{
-                                                        display: 'flex',
-                                                        alignItems: 'flex-start',
-                                                        maxWidth: '95%'
-                                                    }}
-                                                >
-                                                    <Avatar
-                                                        sx={{
-                                                            bgcolor: message.role === 'user' ? 'primary.main' : 'secondary.main',
-                                                            width: 36,
-                                                            height: 36,
-                                                            mr: message.role === 'user' ? 0 : 1.5,
-                                                            ml: message.role === 'user' ? 1.5 : 0,
-                                                            order: message.role === 'user' ? 1 : 0
-                                                        }}
-                                                    >
-                                                        {message.role === 'user' ? <PersonOutline /> : <SmartToy />}
-                                                    </Avatar>
-                                                    <Paper
-                                                        elevation={1}
-                                                        sx={{
-                                                            p: 2,
-                                                            borderRadius: 2,
-                                                            backgroundColor: message.role === 'user'
-                                                                ? theme.palette.primary.main
-                                                                : mode === 'light' ? '#f5f5f5' : theme.palette.background.paper,
-                                                            color: message.role === 'user' ? '#fff' : 'inherit',
-                                                            position: 'relative',
-                                                            '&:hover .message-actions': {
-                                                                opacity: 1
-                                                            }
-                                                        }}
-                                                    >
-                                                        <Box sx={{ '& pre': { margin: 0 } }}>
-                                                            {message.content.split('```').map((part, i) => {
-                                                                if (i % 2 === 0) {
-                                                                    // Regular text - decode HTML entities first
-                                                                    const decodedText = part
-                                                                        .replace(/&gt;/g, '>')
-                                                                        .replace(/&lt;/g, '<')
-                                                                        .replace(/&quot;/g, '"')
-                                                                        .replace(/&#39;/g, "'")
-                                                                        .replace(/&amp;/g, '&');
-                                                                    
-                                                                    return (
-                                                                        <Typography
-                                                                            key={i}
-                                                                            variant="body1"
-                                                                            component="div"
-                                                                            sx={{ whiteSpace: 'pre-wrap', display: 'inline' }}
-                                                                            dangerouslySetInnerHTML={{
-                                                                                __html: decodedText
-                                                                                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                                                                                    .replace(/`([^`]+)`/g, `<code style="background-color: ${mode === 'light' ? '#f1f3f4' : '#374151'}; color: ${mode === 'light' ? '#d73a49' : '#f87171'}; padding: 2px 6px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 0.9em;">$1</code>`)
-                                                                            }}
-                                                                        />
-                                                                    );
-                                                                } else {
-                                                                    // Code block - decode HTML entities
-                                                                    const cleanCode = part.trim()
-                                                                        .replace(/&gt;/g, '>')
-                                                                        .replace(/&lt;/g, '<')
-                                                                        .replace(/&quot;/g, '"')
-                                                                        .replace(/&#39;/g, "'")
-                                                                        .replace(/&amp;/g, '&');
-                                                                    
-                                                                    return (
-                                                                        <Box
-                                                                            key={i}
-                                                                            sx={{
-                                                                                backgroundColor: mode === 'light' ? '#f8f9fa' : '#2d3748',
-                                                                                border: `1px solid ${mode === 'light' ? '#e9ecef' : '#4a5568'}`,
-                                                                                borderRadius: 2,
-                                                                                my: 1.5,
-                                                                                overflow: 'hidden'
-                                                                            }}
-                                                                        >
-                                                                            <Box
-                                                                                sx={{
-                                                                                    backgroundColor: mode === 'light' ? '#e9ecef' : '#4a5568',
-                                                                                    px: 1.5,
-                                                                                    py: 1,
-                                                                                    display: 'flex',
-                                                                                    justifyContent: 'space-between',
-                                                                                    alignItems: 'center'
-                                                                                }}
-                                                                            >
-                                                                                <Typography variant="caption">Code</Typography>
-                                                                                <Button
-                                                                                    size="small"
-                                                                                    onClick={() => copyToClipboard(cleanCode)}
-                                                                                    sx={{ minWidth: 'auto', p: 0.5, fontSize: '0.7rem' }}
-                                                                                >
-                                                                                    Copy
-                                                                                </Button>
-                                                                            </Box>
-                                                                            <Box
-                                                                                component="pre"
-                                                                                sx={{
-                                                                                    p: 2,
-                                                                                    m: 0,
-                                                                                    fontFamily: 'Consolas, Monaco, monospace',
-                                                                                    fontSize: '0.875rem',
-                                                                                    lineHeight: 1.4,
-                                                                                    overflowX: 'auto',
-                                                                                    color: mode === 'light' ? '#212529' : '#e2e8f0',
-                                                                                    whiteSpace: 'pre-wrap'
-                                                                                }}
-                                                                            >
-                                                                                {cleanCode}
-                                                                            </Box>
-                                                                        </Box>
-                                                                    );
-                                                                }
-                                                            })}
-                                                        </Box>
-                                                        <Box
-                                                            className="message-actions"
-                                                            sx={{
-                                                                position: 'absolute',
-                                                                top: 0,
-                                                                right: 0,
-                                                                transform: 'translateY(-100%)',
-                                                                opacity: 0,
-                                                                transition: 'opacity 0.2s',
-                                                                display: 'flex',
-                                                                gap: 0.5,
-                                                                p: 0.5
-                                                            }}
-                                                        >
-                                                            <Tooltip title="Copy message">
-                                                                <IconButton
-                                                                    size="small"
-                                                                    onClick={() => copyToClipboard(message.content)}
-                                                                    sx={{ backgroundColor: mode === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.6)' }}
-                                                                >
-                                                                    <ContentCopy fontSize="small" />
-                                                                </IconButton>
-                                                            </Tooltip>
-                                                        </Box>
-                                                    </Paper>
-                                                </Box>
-                                                <Typography
-                                                    variant="caption"
-                                                    color="text.secondary"
-                                                    sx={{
-                                                        mt: 0.5,
-                                                        alignSelf: message.role === 'user' ? 'flex-end' : 'flex-start',
-                                                        mr: message.role === 'user' ? 7 : 0,
-                                                        ml: message.role === 'user' ? 0 : 7,
-                                                    }}
-                                                >
-                                                    {formatTime(message.timestamp)}
-                                                </Typography>
-                                            </ListItem>
-                                        ))
-                                    )}
-                                    <div ref={messagesEndRef} />
-                                </List>
-
-                                {loading && (
-                                    <Box sx={{ width: '100%' }}>
-                                        <LinearProgress variant="determinate" value={progress} />
-                                        <Typography variant="caption" align="center" display="block" sx={{ py: 0.5 }}>
-                                            {progress < 30 ? 'Processing your message...' : 
-                                            progress < 60 ? 'Generating response...' : 
-                                            'Finalizing answer...'}
-                                        </Typography>
-                                    </Box>
-                                )}
-
-                                <Divider />
-
-                                <Box sx={{ p: 2, display: 'flex', alignItems: 'flex-end', gap: 1 }}>
-                                    <TextField
-                                        fullWidth
-                                        multiline
-                                        maxRows={4}
-                                        placeholder="Type your message here..."
-                                        value={inputText}
-                                        onChange={(e) => setInputText(e.target.value)}
-                                        onKeyDown={handleKeyPress}
-                                        disabled={loading}
-                                        sx={{
-                                            '& .MuiOutlinedInput-root': {
-                                                borderRadius: 1.5,
-                                            }
-                                        }}
-                                    />
-                                    <Box sx={{ display: 'flex', gap: 1 }}>
-                                        <Tooltip title="Send message">
-                                            <span>
-                                                <Button
-                                                    variant="contained"
-                                                    color="primary"
-                                                    disabled={loading || !inputText.trim()}
-                                                    onClick={sendMessage}
-                                                    sx={{
-                                                        borderRadius: 1.5,
-                                                        height: 56,
-                                                        minWidth: 56,
-                                                        width: 56,
-                                                        p: 0
-                                                    }}
-                                                >
-                                                    {loading ? <CircularProgress size={24} /> : <Send />}
-                                                </Button>
-                                            </span>
-                                        </Tooltip>
-                                        {messages.length > 0 && (
-                                            <Tooltip title="Reset conversation">
-                                                <Button
-                                                    variant="outlined"
-                                                    color="secondary"
-                                                    disabled={loading}
-                                                    onClick={resetConversation}
-                                                    sx={{
-                                                        borderRadius: 1.5,
-                                                        height: 56,
-                                                        minWidth: 56,
-                                                        width: 56,
-                                                        p: 0
-                                                    }}
-                                                >
-                                                    <Refresh />
-                                                </Button>
-                                            </Tooltip>
-                                        )}
-                                    </Box>
-                                </Box>
-                            </Paper>
-
-                            {error && (
-                                <Fade in={!!error}>
-                                    <Alert
-                                        severity="error"
-                                        sx={{
-                                            mb: 2,
-                                            borderRadius: 1.5
-                                        }}
-                                        onClose={() => setError('')}
-                                    >
-                                        {error}
-                                    </Alert>
-                                </Fade>
-                            )}
-
-                            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1 }}>
-                                <Typography variant="caption" color="text.secondary">
-                                    Currently using: {models.find(m => m.value === selectedModel)?.label || selectedModel}
-                                </Typography>
-                            </Box>
-                        </Container>
-
-                        <Snackbar open={copied} autoHideDuration={2000} onClose={() => setCopied(false)}>
-                            <Alert severity="success" variant="filled" sx={{ borderRadius: 1.5 }}>
-                                Message copied to clipboard!
-                            </Alert>
-                        </Snackbar>
-                </Box>        
-                </Box>
+                <TextField
+                  label="Max Tokens"
+                  type="number"
+                  size="small"
+                  fullWidth
+                  value={maxTokens}
+                  onChange={(e) => setMaxTokens(parseInt(e.target.value))}
+                  inputProps={{ min: 100, max: 4000, step: 100 }}
+                  helperText="Response length"
+                />
+              </Stack>
             </Box>
-        </ThemeProvider>
-    );
-}
+          </Collapse>
+
+          {/* Messages area */}
+          {!hasContent ? (
+            emptyState
+          ) : (
+            <Box sx={{ flex: 1, overflow: 'auto', px: { xs: 1.5, sm: 2 }, py: 2 }}>
+              <Box sx={{ maxWidth: 780, mx: 'auto' }}>
+                {messages.map((msg, i) => renderBubble(msg.role, msg.content, i))}
+
+                {/* Streaming bubble */}
+                {streamingText !== null && renderBubble('assistant', streamingText, 'streaming')}
+
+                {/* Typing indicator while waiting for API */}
+                {loading && (
+                  <Box sx={{ display: 'flex', gap: 1.5, mb: 2, alignItems: 'center' }}>
+                    <Box
+                      sx={{
+                        width: 32,
+                        height: 32,
+                        minWidth: 32,
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: 'rgba(18,18,42,0.8)',
+                        border: '1px solid rgba(99,102,241,0.15)',
+                      }}
+                    >
+                      <SmartToy sx={{ fontSize: 16, color: '#6366f1' }} />
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: '5px', pt: 0.5 }}>
+                      <span className="typing-dot" />
+                      <span className="typing-dot" />
+                      <span className="typing-dot" />
+                    </Box>
+                  </Box>
+                )}
+
+                <div ref={bottomRef} />
+              </Box>
+            </Box>
+          )}
+
+          {/* Error */}
+          {error && (
+            <Alert
+              severity="error"
+              sx={{ mx: { xs: 1.5, sm: 2 }, mb: 1, borderRadius: 2 }}
+              onClose={() => setError('')}
+            >
+              {error}
+            </Alert>
+          )}
+
+          {/* Input area */}
+          <Box
+            sx={{
+              px: { xs: 1.5, sm: 2 },
+              py: 1.5,
+              borderTop: '1px solid rgba(99,102,241,0.06)',
+              background: 'rgba(6,6,15,0.3)',
+              backdropFilter: 'blur(8px)',
+              flexShrink: 0,
+            }}
+          >
+            <Box
+              sx={{
+                maxWidth: 780,
+                mx: 'auto',
+                display: 'flex',
+                alignItems: 'flex-end',
+                gap: 1,
+                ...glass,
+                borderRadius: 3,
+                p: 1,
+              }}
+            >
+              <TextField
+                inputRef={inputRef}
+                fullWidth
+                multiline
+                maxRows={5}
+                placeholder="Type your message..."
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                disabled={busy}
+                size="small"
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    border: 'none',
+                    '& fieldset': { border: 'none' },
+                  },
+                  '& .MuiInputBase-input': {
+                    fontSize: '0.9rem',
+                    color: '#e2e8f0',
+                    '&::placeholder': { color: '#475569' },
+                  },
+                }}
+              />
+              <Tooltip title="Send (Enter)">
+                <span>
+                  <IconButton
+                    disabled={busy || !inputText.trim()}
+                    onClick={() => sendMessage()}
+                    sx={{
+                      background:
+                        inputText.trim() && !busy
+                          ? 'linear-gradient(135deg, #6366f1, #7c3aed)'
+                          : 'rgba(99,102,241,0.1)',
+                      color: '#fff',
+                      width: 38,
+                      height: 38,
+                      '&:hover': {
+                        background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+                      },
+                      '&.Mui-disabled': { color: '#475569' },
+                    }}
+                  >
+                    {loading ? (
+                      <CircularProgress size={18} sx={{ color: '#fff' }} />
+                    ) : (
+                      <Send sx={{ fontSize: 18 }} />
+                    )}
+                  </IconButton>
+                </span>
+              </Tooltip>
+            </Box>
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                textAlign: 'center',
+                mt: 0.75,
+                color: '#334155',
+                fontSize: '0.68rem',
+              }}
+            >
+              Responses are AI-generated. Verify important information.
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+
+      <Snackbar open={copySnack} autoHideDuration={2000} onClose={() => setCopySnack(false)}>
+        <Alert severity="success" variant="filled">
+          Copied to clipboard
+        </Alert>
+      </Snackbar>
+    </ThemedLayout>
+  );
+};
 
 export default ChatInterface;

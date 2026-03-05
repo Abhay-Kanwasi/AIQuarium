@@ -1,10 +1,8 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Box,
-  CssBaseline,
-  ThemeProvider,
-  useMediaQuery,
   Typography,
-  Container,
   Grid,
   Card,
   CardContent,
@@ -21,517 +19,411 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
-  DialogActions,
-  InputAdornment
-} from "@mui/material";
-import React, { useEffect, useMemo, useState } from "react";
-import HeaderBar from "../../components/header/Header";
-import { createAppTheme } from "../../themes/CustomTheme";
-import { useNavigate } from "react-router-dom";
-import axiosService, { getBaseURL } from "../../helpers/axios";
+  DialogActions as MuiDialogActions,
+  InputAdornment,
+  Skeleton,
+} from '@mui/material';
+import { Search, FilterList, Star, FavoriteBorder, Favorite, AutoAwesome } from '@mui/icons-material';
 
-type ThemeMode = 'light' | 'dark';
+import ThemedLayout from '../../components/layout/ThemedLayout';
+import axiosService, { getBaseURL } from '../../helpers/axios';
+import type { AITool } from '../../types';
 
-interface AITool {
-  id: string;
-  name: string;
-  description: string;
-  categories: string[];
-  rating: number;
-  image_url: string;
-  link: string;
-  features: string[];
-  isFavorite: boolean;
-}
-
-const LandingPage: React.FC = () => {
+const Dashboard: React.FC = () => {
   const navigate = useNavigate();
-  const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
-  const [mode, setMode] = useState<ThemeMode>(prefersDarkMode ? 'dark' : 'light');
-  const theme = useMemo(() => createAppTheme(mode), [mode]);
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<string>('name');
-  const [filterDialogOpen, setFilterDialogOpen] = useState<boolean>(false);
-  const [toolInfoDialogOpen, setToolInfoDialogOpen] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sortBy, setSortBy] = useState('name');
+  const [toolInfoDialogOpen, setToolInfoDialogOpen] = useState(false);
   const [selectedTool, setSelectedTool] = useState<AITool | null>(null);
   const [aiTools, setAiTools] = useState<AITool[]>([]);
-  // const [loading, setLoading] = useState<boolean>(true);
-  // const [error, setError] = useState<string|null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     axiosService
       .get<AITool[]>(`${getBaseURL()}/ai/models/`)
-      .then(resp => {
-        setAiTools(resp.data);
-        // setLoading(false)
-      })
-      .catch(err => {
-        console.error(err);
-        // setError('Failed to load AI tools.');
-        // setLoading(false);
-      });
+      .then((resp) => { setAiTools(resp.data); setLoading(false); })
+      .catch(() => setLoading(false));
   }, []);
 
-  const toggleTheme = () => {
-    setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
-  };
-
-  const handleBackToHome = () => {
-    navigate("/dashboard");
-  };
-
   const handleFavoriteToggle = (id: string) => {
-    setAiTools(prevTools => 
-      prevTools.map(tool => 
-        tool.id === id ? { ...tool, isFavorite: !tool.isFavorite } : tool
-      )
+    setAiTools(prev =>
+      prev.map(t => (t.id === id ? { ...t, is_favorite: !t.is_favorite } : t)),
     );
   };
 
-  const handleOpenToolInfo = (tool: AITool) => {
-    setSelectedTool(tool);
-    setToolInfoDialogOpen(true);
+  const normalize = (s: string) => s.toLowerCase().replace(/[-_\s]/g, '');
+  const resolveToolRoute = (link: string) => {
+    const trimmed = (link || '').trim();
+    if (!trimmed) {
+      return '/dashboard';
+    }
+
+    const withLeadingSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+    if (withLeadingSlash.includes('/ai/text-summarizer')) {
+      return '/ai/text_summarizer/';
+    }
+
+    return withLeadingSlash;
   };
 
-  const handleCloseToolInfo = () => {
-    setToolInfoDialogOpen(false);
-  };
+  const categories = useMemo(() => {
+    const categorySet = new Set<string>();
+    aiTools.forEach((tool) => {
+      tool.categories.forEach((category) => categorySet.add(category));
+    });
 
-  const handleFilterDialogOpen = () => {
-    setFilterDialogOpen(true);
-  };
+    return ['all', 'favorites', ...Array.from(categorySet).sort((a, b) => a.localeCompare(b))];
+  }, [aiTools]);
 
-  const handleFilterDialogClose = () => {
-    setFilterDialogOpen(false);
-  };
+  const filteredTools = useMemo(() => {
+    return aiTools
+      .filter((tool) => {
+        const query = searchQuery.trim().toLowerCase();
+        const matchesSearch =
+          !query ||
+          tool.name.toLowerCase().includes(query) ||
+          tool.description.toLowerCase().includes(query);
 
-  const handleCategorySelect = (category: string) => {
-    setSelectedCategory(category);
-    handleFilterDialogClose();
-  };
+        const matchesCategory =
+          selectedCategory === 'all' ||
+          (selectedCategory === 'favorites' && tool.is_favorite) ||
+          tool.categories.some((c) => normalize(c) === normalize(selectedCategory));
 
-  const filteredTools = aiTools.filter(tool => {
-    // Apply search filter
-    const matchesSearch = tool.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                         tool.description.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchesSearch && matchesCategory;
+      })
+      .sort((a, b) => (sortBy === 'rating' ? b.rating - a.rating : a.name.localeCompare(b.name)));
+  }, [aiTools, searchQuery, selectedCategory, sortBy]);
 
-    // Apply category filter
-    const normalize = (str: string) =>
-      str.toLowerCase().replace(/[-_\s]/g, '');
+  const stats = useMemo(() => {
+    const total = aiTools.length;
+    const favorites = aiTools.filter((tool) => tool.is_favorite).length;
+    const averageRating = total
+      ? (aiTools.reduce((sum, tool) => sum + tool.rating, 0) / total).toFixed(1)
+      : '0.0';
+    const topRated = total ? aiTools.reduce((best, tool) => (tool.rating > best.rating ? tool : best)) : null;
 
-    const matchesCategory =
-      selectedCategory === 'all' ||
-      (selectedCategory === 'favorites' && tool.isFavorite) ||
-      tool.categories.some(cat => normalize(cat).includes(normalize(selectedCategory)));
-
-      return matchesSearch && matchesCategory;
-      }).sort((a, b) => {
-        if (sortBy === 'name') {
-          return a.name.localeCompare(b.name);
-        } else if (sortBy === 'rating') {
-          return b.rating - a.rating;
-        }
-        return 0;
-      });
-
-    // Animation for cards (subtle scale effect on hover)
-    const cardHoverStyle = {
-      transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-      '&:hover': {
-        transform: 'translateY(-4px)',
-        boxShadow: theme.shadows[8],
-      }
-    };
+    return { total, favorites, averageRating, topRated };
+  }, [aiTools]);
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Box 
-        sx={{ 
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          backgroundColor: theme.palette.background.default,
-          backgroundImage: mode === 'light' 
-            ? 'radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.1), rgba(255, 255, 255, 0) 70%)'
-            : 'radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.05), rgba(15, 23, 42, 0) 70%)',
+    <ThemedLayout>
+      <Box
+        sx={{
+          mb: 3,
+          p: { xs: 2, md: 3 },
+          borderRadius: 3,
+          border: '1px solid rgba(99, 102, 241, 0.16)',
+          background: 'linear-gradient(135deg, rgba(99,102,241,0.16), rgba(168,85,247,0.08))',
+          backdropFilter: 'blur(14px)',
         }}
       >
-        <HeaderBar
-          mode={mode}
-          toggleTheme={toggleTheme}
-          handleBackToHome={handleBackToHome}
-        />
-        
-        <Container maxWidth="lg" sx={{ mt: 4, mb: 8, flexGrow: 1 }}>
-          {/* Page Title */}
-          <Box sx={{ mb: 4, textAlign: 'center' }}>
-            <Typography variant="h3" component="h1" gutterBottom fontWeight="bold">
-              AI Tools Directory
-            </Typography>
-            <Typography variant="h6" color="text.secondary" sx={{ mb: 4 }}>
-              Discover and explore the best AI-powered tools for your needs
-            </Typography>
-          </Box>
-
-          {/* Search & Filter Bar */}
-          <Paper 
-            elevation={2}
-            sx={{
-              p: 2,
-              mb: 4,
-              display: 'flex',
-              flexDirection: { xs: 'column', md: 'row' },
-              alignItems: 'center',
-              gap: 2,
-              borderRadius: 2
-            }}
-          >
-            <TextField
-              fullWidth
-              placeholder="Search AI tools..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              sx={{ flexGrow: 1 }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    🔍
-                  </InputAdornment>
-                ),
+        <Typography variant="overline" sx={{ color: '#a5b4fc', letterSpacing: '0.08em' }}>
+          Workspace Overview
+        </Typography>
+        <Typography variant="h4" fontWeight={800} className="gradient-text" sx={{ mb: 1 }}>
+          Dashboard
+        </Typography>
+        <Typography variant="body1" sx={{ color: '#cbd5e1', mb: 2 }}>
+          Discover tools faster, track your favorites, and jump into work with fewer clicks.
+        </Typography>
+        <Grid container spacing={1.5}>
+          <Grid item xs={12} sm={4}>
+            <Paper
+              elevation={0}
+              sx={{
+                p: 1.5,
+                background: 'rgba(10, 14, 34, 0.62)',
+                border: '1px solid rgba(99, 102, 241, 0.2)',
+                borderRadius: 2,
               }}
-            />
-            
-            <Box sx={{ display: 'flex', gap: 2 }}>
-              <Button 
-                variant="outlined"
-                onClick={handleFilterDialogOpen}
-                sx={{ whiteSpace: 'nowrap' }}
-              >
-                {selectedCategory === 'all' ? 'All Categories' : selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1)}
-              </Button>
-              
-              <FormControl sx={{ minWidth: 120 }}>
-                <Select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  displayEmpty
-                  size="small"
-                >
-                  <MenuItem value="name">Name</MenuItem>
-                  <MenuItem value="rating">Rating</MenuItem>
-                </Select>
-              </FormControl>
-            </Box>
-          </Paper>
+            >
+              <Typography variant="caption" sx={{ color: '#94a3b8' }}>Total Tools</Typography>
+              <Typography variant="h5" fontWeight={700} sx={{ color: '#f8fafc' }}>{stats.total}</Typography>
+            </Paper>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <Paper
+              elevation={0}
+              sx={{
+                p: 1.5,
+                background: 'rgba(10, 14, 34, 0.62)',
+                border: '1px solid rgba(99, 102, 241, 0.2)',
+                borderRadius: 2,
+              }}
+            >
+              <Typography variant="caption" sx={{ color: '#94a3b8' }}>Favorites</Typography>
+              <Typography variant="h5" fontWeight={700} sx={{ color: '#f8fafc' }}>{stats.favorites}</Typography>
+            </Paper>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <Paper
+              elevation={0}
+              sx={{
+                p: 1.5,
+                background: 'rgba(10, 14, 34, 0.62)',
+                border: '1px solid rgba(99, 102, 241, 0.2)',
+                borderRadius: 2,
+              }}
+            >
+              <Typography variant="caption" sx={{ color: '#94a3b8' }}>Average Rating</Typography>
+              <Typography variant="h5" fontWeight={700} sx={{ color: '#f8fafc' }}>{stats.averageRating}</Typography>
+            </Paper>
+          </Grid>
+        </Grid>
+      </Box>
 
-          {/* Category Quick Filters */}
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 4, justifyContent: 'center' }}>
-            <Chip 
-              label="All" 
-              onClick={() => handleCategorySelect('all')}
-              color={selectedCategory === 'all' ? 'primary' : 'default'}
-              variant={selectedCategory === 'all' ? 'filled' : 'outlined'}
-            />
-            <Chip 
-              label="Favorites" 
-              onClick={() => handleCategorySelect('favorites')}
-              color={selectedCategory === 'favorites' ? 'primary' : 'default'}
-              variant={selectedCategory === 'favorites' ? 'filled' : 'outlined'}
-            />
-            <Chip 
-              label="Chat" 
-              onClick={() => handleCategorySelect('chat')}
-              color={selectedCategory === 'chat' ? 'primary' : 'default'}
-              variant={selectedCategory === 'chat' ? 'filled' : 'outlined'}
-            />
-            <Chip 
-              label="Text" 
-              onClick={() => handleCategorySelect('text')}
-              color={selectedCategory === 'text' ? 'primary' : 'default'}
-              variant={selectedCategory === 'text' ? 'filled' : 'outlined'}
-            />
-            <Chip 
-              label="Image" 
-              onClick={() => handleCategorySelect('image')}
-              color={selectedCategory === 'image' ? 'primary' : 'default'}
-              variant={selectedCategory === 'image' ? 'filled' : 'outlined'}
-            />
-            <Chip 
-              label="Code" 
-              onClick={() => handleCategorySelect('code')}
-              color={selectedCategory === 'code' ? 'primary' : 'default'}
-              variant={selectedCategory === 'code' ? 'filled' : 'outlined'}
-            />
-            <Chip 
-              label="Audio" 
-              onClick={() => handleCategorySelect('audio')}
-              color={selectedCategory === 'audio' ? 'primary' : 'default'}
-              variant={selectedCategory === 'audio' ? 'filled' : 'outlined'}
-            />
+      <Paper
+        elevation={0}
+        sx={{
+          p: 2,
+          mb: 3,
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          alignItems: 'center',
+          gap: 2,
+          background: 'rgba(18, 18, 42, 0.6)',
+          backdropFilter: 'blur(16px)',
+          border: '1px solid rgba(99, 102, 241, 0.12)',
+          borderRadius: 3,
+        }}
+      >
+        <TextField
+          fullWidth
+          placeholder="Search by tool name or description..."
+          size="small"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <Search fontSize="small" sx={{ color: '#64748b' }} />
+              </InputAdornment>
+            ),
+          }}
+        />
+        <Box sx={{ display: 'flex', gap: 1, width: { xs: '100%', md: 'auto' } }}>
+          <FormControl size="small" sx={{ minWidth: 120 }}>
+            <Select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <MenuItem value="name">Name</MenuItem>
+              <MenuItem value="rating">Rating</MenuItem>
+            </Select>
+          </FormControl>
+        </Box>
+      </Paper>
+
+      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 3 }}>
+        {categories.map((cat) => (
+          <Chip
+            key={cat}
+            label={cat === 'all' ? 'All' : cat === 'favorites' ? 'Favorites' : cat}
+            onClick={() => setSelectedCategory(cat)}
+            variant={selectedCategory === cat ? 'filled' : 'outlined'}
+            size="small"
+            sx={selectedCategory === cat ? {
+              background: 'linear-gradient(135deg, #6366f1, #a855f7)',
+              color: '#fff',
+              fontWeight: 600,
+              borderColor: 'transparent',
+            } : {
+              borderColor: 'rgba(99, 102, 241, 0.2)',
+              color: '#94a3b8',
+              '&:hover': { borderColor: 'rgba(99, 102, 241, 0.4)', background: 'rgba(99, 102, 241, 0.06)' },
+            }}
+          />
+        ))}
+      </Box>
+
+      <Paper
+        elevation={0}
+        sx={{
+          p: 1.5,
+          mb: 2.5,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          borderRadius: 2,
+          border: '1px solid rgba(99, 102, 241, 0.12)',
+          background: 'rgba(18, 18, 42, 0.45)',
+        }}
+      >
+        <Typography variant="body2" sx={{ color: '#94a3b8' }}>
+          {loading ? 'Loading tools...' : `Showing ${filteredTools.length} of ${aiTools.length} tools`}
+        </Typography>
+        {stats.topRated && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: '#c4b5fd' }}>
+            <AutoAwesome sx={{ fontSize: 16 }} />
+            <Typography variant="caption">
+              Top rated: {stats.topRated.name} ({stats.topRated.rating})
+            </Typography>
           </Box>
+        )}
+      </Paper>
 
-          {/* Results Count */}
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Showing {filteredTools.length} tools
-          </Typography>
-
-          {/* AI Tools Grid */}
-          {filteredTools.length > 0 ? (
-            <Grid container spacing={3}>
-              {filteredTools.map((tool) => (
-                <Grid item xs={16} sm={8} md={6} lg={4} key={tool.id}>
-                  <Card sx={{ ...cardHoverStyle, height: '100%', display: 'flex', flexDirection: 'column', borderRadius: 2 }}>
-                    <Box sx={{ 
-                      p: 2, 
-                      display: 'flex', 
-                      justifyContent: 'space-between',
-                      alignItems: 'center'
-                    }}>
+      {loading ? (
+        <Grid container spacing={3}>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Grid item xs={12} sm={6} md={4} key={i}>
+              <Card sx={{ height: 280, background: 'rgba(18,18,42,0.4)' }}>
+                <CardContent>
+                  <Skeleton variant="rectangular" width={48} height={48} sx={{ borderRadius: 2, mb: 2, bgcolor: 'rgba(99,102,241,0.08)' }} />
+                  <Skeleton width="60%" height={28} sx={{ bgcolor: 'rgba(99,102,241,0.08)' }} />
+                  <Skeleton width="100%" height={20} sx={{ mt: 1, bgcolor: 'rgba(99,102,241,0.06)' }} />
+                  <Skeleton width="80%" height={20} sx={{ bgcolor: 'rgba(99,102,241,0.06)' }} />
+                </CardContent>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
+      ) : filteredTools.length > 0 ? (
+        <Grid container spacing={3}>
+          {filteredTools.map((tool) => (
+            <Grid item xs={12} sm={6} md={4} key={tool.id}>
+              <Card
+                sx={{
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  background: 'rgba(18, 18, 42, 0.6)',
+                  backdropFilter: 'blur(16px)',
+                  border: '1px solid rgba(99, 102, 241, 0.1)',
+                  transition: 'transform 0.3s, box-shadow 0.3s, border-color 0.3s',
+                  '&:hover': {
+                    transform: 'translateY(-4px)',
+                    borderColor: 'rgba(99, 102, 241, 0.3)',
+                    boxShadow: '0 0 30px rgba(99, 102, 241, 0.15)',
+                  },
+                }}
+              >
+                <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  {tool.image_url ? (
                     <CardMedia
                       component="img"
-                      sx={{
-                        height: 50,
-                        width: 50,
-                        objectFit: 'contain', 
-                        borderRadius: 1,
-                        backgroundColor: '#f5f5f5', 
-                        padding: 1 
-                      }}
+                      sx={{ height: 44, width: 44, objectFit: 'contain', borderRadius: 1.5, backgroundColor: 'rgba(99,102,241,0.08)', p: 0.5 }}
                       src={tool.image_url}
                       alt={tool.name}
                     />
-                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', mr: 1 }}>
-                          ⭐ {tool.rating}
-                        </Typography>
-                        <IconButton 
-                          size="small" 
-                          onClick={() => handleFavoriteToggle(tool.id)}
-                          color={tool.isFavorite ? 'primary' : 'default'}
-                        >
-                          {tool.isFavorite ? "❤️" : "🤍"}
-                        </IconButton>
-                      </Box>
+                  ) : (
+                    <Box
+                      sx={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 1.5,
+                        background: 'linear-gradient(135deg, #6366f1, #a855f7)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#fff',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {tool.name[0]}
                     </Box>
-                    <CardContent sx={{ flexGrow: 1, pt: 0 }}>
-                      <Typography variant="h6" component="div" gutterBottom noWrap>
-                        {tool.name}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary" sx={{ 
-                        mb: 2,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 3,
-                        WebkitBoxOrient: 'vertical',
-                        height: '4.5em'
-                      }}>
-                        {tool.description}
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        {tool.categories.map((category) => (
-                          <Chip 
-                            key={category}
-                            size="small"
-                            label={category}
-                            variant="outlined"
-                            sx={{ mr: 0.5, mb: 0.5 }}
-                          />
-                        ))}
-                      </Box>
-                    </CardContent>
-                    <CardActions sx={{ justifyContent: 'space-between', p: 2, pt: 0 }}>
-                      <Button 
-                        size="small" 
-                        onClick={() => handleOpenToolInfo(tool)}
-                      >
-                        Details
-                      </Button>
-                      <Button 
-                        size="small" 
-                        variant="contained" 
-                        href={tool.link}
-                        
-                        rel="noopener noreferrer"
-                      >
-                        Open
-                      </Button>
-                    </CardActions>
-                  </Card>
-                </Grid>
-              ))}
-            </Grid>
-          ) : (
-            <Box sx={{ textAlign: 'center', py: 8 }}>
-              <Typography variant="h6" color="text.secondary">
-                No tools match your search criteria
-              </Typography>
-              <Button 
-                variant="outlined" 
-                sx={{ mt: 2 }}
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('all');
-                }}
-              >
-                Clear filters
-              </Button>
-            </Box>
-          )}
-        </Container>
-
-        {/* Filter Dialog */}
-        <Dialog open={filterDialogOpen} onClose={handleFilterDialogClose}>
-          <DialogTitle>Filter AI Tools</DialogTitle>
-          <DialogContent>
-            <Typography variant="subtitle2" gutterBottom>Categories</Typography>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 250 }}>
-              <Button
-                variant={selectedCategory === 'all' ? 'contained' : 'outlined'}
-                onClick={() => handleCategorySelect('all')}
-                fullWidth
-                sx={{ justifyContent: 'flex-start' }}
-              >
-                All Categories
-              </Button>
-              <Button
-                variant={selectedCategory === 'favorites' ? 'contained' : 'outlined'}
-                onClick={() => handleCategorySelect('favorites')}
-                fullWidth
-                sx={{ justifyContent: 'flex-start' }}
-              >
-                Favorites
-              </Button>
-              <Button
-                variant={selectedCategory === 'chat' ? 'contained' : 'outlined'}
-                onClick={() => handleCategorySelect('chat')}
-                fullWidth
-                sx={{ justifyContent: 'flex-start' }}
-              >
-                Chat
-              </Button>
-              <Button
-                variant={selectedCategory === 'text' ? 'contained' : 'outlined'}
-                onClick={() => handleCategorySelect('text')}
-                fullWidth
-                sx={{ justifyContent: 'flex-start' }}
-              >
-                Text
-              </Button>
-              <Button
-                variant={selectedCategory === 'image' ? 'contained' : 'outlined'}
-                onClick={() => handleCategorySelect('image')}
-                fullWidth
-                sx={{ justifyContent: 'flex-start' }}
-              >
-                Image
-              </Button>
-              <Button
-                variant={selectedCategory === 'code' ? 'contained' : 'outlined'}
-                onClick={() => handleCategorySelect('code')}
-                fullWidth
-                sx={{ justifyContent: 'flex-start' }}
-              >
-                Code
-              </Button>
-              <Button
-                variant={selectedCategory === 'audio' ? 'contained' : 'outlined'}
-                onClick={() => handleCategorySelect('audio')}
-                fullWidth
-                sx={{ justifyContent: 'flex-start' }}
-              >
-                Audio
-              </Button>
-            </Box>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={handleFilterDialogClose}>Close</Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* Tool Info Dialog */}
-        {selectedTool && (
-          <Dialog 
-            open={toolInfoDialogOpen} 
-            onClose={handleCloseToolInfo}
-            maxWidth="sm"
-            fullWidth
-          >
-            <DialogTitle sx={{ pb: 0 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography variant="h6">{selectedTool.name}</Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', mr: 1 }}>
-                    ⭐ {selectedTool.rating}
-                  </Typography>
-                  <IconButton 
-                    size="small" 
-                    onClick={() => handleFavoriteToggle(selectedTool.id)}
-                    color={selectedTool.isFavorite ? 'primary' : 'default'}
-                  >
-                    {selectedTool.isFavorite ? "❤️" : "🤍"}
-                  </IconButton>
+                  )}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <Star sx={{ fontSize: 16, color: '#fbbf24' }} />
+                    <Typography variant="body2" fontWeight={600} sx={{ color: '#f1f5f9' }}>{tool.rating}</Typography>
+                    <IconButton size="small" onClick={() => handleFavoriteToggle(tool.id)} sx={{ color: '#94a3b8' }}>
+                      {tool.is_favorite ? <Favorite fontSize="small" sx={{ color: '#f87171' }} /> : <FavoriteBorder fontSize="small" />}
+                    </IconButton>
+                  </Box>
                 </Box>
-              </Box>
-            </DialogTitle>
-            <DialogContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <CardMedia
-                  component="img"
-                  sx={{ 
-                    height: 80, 
-                    width: 80, 
-                    objectFit: 'contain',
-                    borderRadius: 1,
-                    mr: 2
-                  }}
-                  image={selectedTool.image_url}
-                  alt={selectedTool.name}
-                />
-                <Box>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1 }}>
-                    {selectedTool.categories.map((category) => (
-                      <Chip 
-                        key={category}
+                <CardContent sx={{ flexGrow: 1, pt: 0 }}>
+                  <Typography variant="h6" gutterBottom noWrap sx={{ color: '#f1f5f9' }}>{tool.name}</Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      mb: 2,
+                      color: '#94a3b8',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 3,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {tool.description}
+                  </Typography>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {tool.categories.slice(0, 3).map((c) => (
+                      <Chip
+                        key={c}
                         size="small"
-                        label={category}
+                        label={c}
                         variant="outlined"
+                        sx={{ borderColor: 'rgba(99,102,241,0.2)', color: '#94a3b8', fontSize: '0.7rem' }}
                       />
                     ))}
                   </Box>
-                  <Typography variant="body2" color="text.secondary">
-                    {selectedTool.description}
-                  </Typography>
+                </CardContent>
+                <CardActions sx={{ px: 2, pb: 2, pt: 0, justifyContent: 'space-between' }}>
+                  <Button size="small" onClick={() => { setSelectedTool(tool); setToolInfoDialogOpen(true); }} sx={{ color: '#818cf8' }}>
+                    Details
+                  </Button>
+                  <Button size="small" variant="contained" onClick={() => navigate(resolveToolRoute(tool.link))}>
+                    Open
+                  </Button>
+                </CardActions>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
+      ) : (
+        <Box sx={{ textAlign: 'center', py: 10 }}>
+          <FilterList sx={{ fontSize: 48, mb: 2 }} className="pulse-icon" style={{ color: '#6366f1' }} />
+          <Typography variant="h6" sx={{ color: '#94a3b8' }}>No tools match your filters</Typography>
+          <Button variant="outlined" sx={{ mt: 2 }} onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}>
+            Reset filters
+          </Button>
+        </Box>
+      )}
+
+      {selectedTool && (
+        <Dialog open={toolInfoDialogOpen} onClose={() => setToolInfoDialogOpen(false)} maxWidth="sm" fullWidth>
+          <DialogTitle sx={{ pb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Typography variant="h6" fontWeight={600} sx={{ color: '#f1f5f9' }}>{selectedTool.name}</Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Star sx={{ fontSize: 16, color: '#fbbf24' }} />
+                <Typography variant="body2" fontWeight={600} sx={{ color: '#f1f5f9' }}>{selectedTool.rating}</Typography>
+              </Box>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
+              {selectedTool.categories.map((c) => (
+                <Chip key={c} size="small" label={c} variant="outlined" sx={{ borderColor: 'rgba(99,102,241,0.2)', color: '#94a3b8' }} />
+              ))}
+            </Box>
+            <Typography variant="body2" sx={{ mb: 3, color: '#94a3b8' }}>
+              {selectedTool.description}
+            </Typography>
+            {selectedTool.features.length > 0 && (
+              <>
+                <Typography variant="subtitle2" fontWeight={600} gutterBottom sx={{ color: '#f1f5f9' }}>Key Features</Typography>
+                <Box component="ul" sx={{ pl: 2, m: 0 }}>
+                  {selectedTool.features.map((f, i) => (
+                    <Typography component="li" variant="body2" key={i} sx={{ mb: 0.5, color: '#94a3b8' }}>{f}</Typography>
+                  ))}
                 </Box>
-              </Box>
-              
-              <Typography variant="subtitle1" sx={{ mt: 3, mb: 1 }}>Key Features</Typography>
-              <Box component="ul" sx={{ pl: 2 }}>
-                {selectedTool.features.map((feature, index) => (
-                  <Typography component="li" variant="body2" key={index} sx={{ mb: 0.5 }}>
-                    {feature}
-                  </Typography>
-                ))}
-              </Box>
-            </DialogContent>
-            <DialogActions>
-              <Button onClick={handleCloseToolInfo}>Close</Button>
-              <Button 
-                variant="contained" 
-                href={selectedTool.link}
-                
-                rel="noopener noreferrer"
-              >
-                Open Tool
-              </Button>
-            </DialogActions>
-          </Dialog>
-        )}
-      </Box>
-    </ThemeProvider>
+              </>
+            )}
+          </DialogContent>
+          <MuiDialogActions>
+            <Button onClick={() => setToolInfoDialogOpen(false)} sx={{ color: '#94a3b8' }}>Close</Button>
+            <Button
+              variant="contained"
+              onClick={() => {
+                setToolInfoDialogOpen(false);
+                navigate(resolveToolRoute(selectedTool.link));
+              }}
+            >
+              Open Tool
+            </Button>
+          </MuiDialogActions>
+        </Dialog>
+      )}
+    </ThemedLayout>
   );
 };
 
-export default LandingPage;
+export default Dashboard;

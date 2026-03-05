@@ -1,57 +1,120 @@
-# Class based views
-import os
 import logging
 import requests
 
 from django.conf import settings
 
-from rest_framework import status
-from rest_framework import generics
+from rest_framework import status, generics
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
-from ai_modules.models import AIModel
-from ai_modules.serializers import AIModelSerializer, BlogRequestSerializer, ChatRequestSerializer
-
+from ai_modules.models import AIModel, Conversation, ChatMessage
+from ai_modules.serializers import (
+    AIModelSerializer,
+    BlogRequestSerializer,
+    ChatRequestSerializer,
+    ConversationListSerializer,
+    ConversationDetailSerializer,
+)
+from ai_modules.context_manager import build_context, maybe_summarize
 from utils.aiquarium_utils import clean_response
 from utils.ai_modules_utils import generate_with_groq, generate_with_huggingface
 
 logger = logging.getLogger(__name__)
 
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+NO_EMOJI_INSTRUCTION = (
+    "Do not include any emojis, emoticons, or unicode pictographic symbols "
+    "in your responses. Use clean, well-structured plain text only."
+)
+
+TITLE_MODEL = "llama-3.1-8b-instant"
+
+
+def _generate_title(user_msg: str, assistant_msg: str) -> str:
+    """Ask the LLM for a concise conversation title (4-7 words)."""
+    try:
+        resp = requests.post(
+            GROQ_API_URL,
+            headers={
+                "Authorization": f"Bearer {settings.GROQ_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": TITLE_MODEL,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": (
+                            "Generate a concise title (4-7 words) that summarises "
+                            "this conversation. Return ONLY the title text, no "
+                            "quotes, no punctuation at the end, no extra words."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"User: {user_msg[:300]}\n\n"
+                            f"Assistant: {assistant_msg[:300]}"
+                        ),
+                    },
+                ],
+                "temperature": 0.3,
+                "max_tokens": 20,
+            },
+            timeout=10,
+        )
+        if resp.status_code == 200:
+            title = resp.json()["choices"][0]["message"]["content"].strip()
+            title = title.strip('"\'')
+            if title:
+                return title[:80]
+    except Exception:
+        logger.debug("Title generation failed, using fallback", exc_info=True)
+    return user_msg[:60] if user_msg else "New Chat"
+
+
 MODELS = [
     {
         "value": "llama-3.1-8b-instant",
         "label": "LLaMA 3.1 8B Instant",
-        "description": "Small, fast LLaMA-3 production model — good for free/dev usage"
+        "description": "Small, fast LLaMA-3 production model — good for free/dev usage",
     },
     {
         "value": "qwen/qwen3-32b",
         "label": "Qwen 3 32B",
-        "description": "Qwen3 32B — powerful multilingual reasoning model"
+        "description": "Qwen3 32B — powerful multilingual reasoning model",
     },
     {
         "value": "openai/gpt-oss-20b",
         "label": "GPT-OSS 20B",
-        "description": "Open-weight GPT-OSS (20B) — cheaper open alternative"
+        "description": "Open-weight GPT-OSS (20B) — cheaper open alternative",
     },
     {
         "value": "groq/compound-mini",
         "label": "Groq Compound Mini",
-        "description": "Small compound system; useful fallback"
-    }
+        "description": "Small compound system; useful fallback",
+    },
 ]
 MODEL_LOOKUP = {m["value"]: m for m in MODELS}
-FALLBACK_MODELS = ["llama-3.1-8b-instant", "qwen/qwen3-32b", "openai/gpt-oss-20b"]
+
+
+# ─── AI Model CRUD ──────────────────────────────────────────────
+
 
 class AIModelListCreateView(generics.ListCreateAPIView):
     queryset = AIModel.objects.all()
     serializer_class = AIModelSerializer
 
-# Optional: detail view for retrieving/updating a single model
+
 class AIModelDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = AIModel.objects.all()
     serializer_class = AIModelSerializer
+
+
+# ─── Blog Generator ─────────────────────────────────────────────
+
 
 class BlogGeneratorView(APIView):
     def post(self, request, *args, **kwargs):
@@ -69,11 +132,49 @@ class BlogGeneratorView(APIView):
                 content = clean_response(generate_with_huggingface(topic, tone))
             else:
                 content = clean_response(generate_with_groq(topic, tone))
-            return Response({"content": content, "status": "success"}, status=status.HTTP_200_OK)
+            return Response(
+                {"content": content, "status": "success"},
+                status=status.HTTP_200_OK,
+            )
         except Exception as e:
-            return Response({"detail": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"detail": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+# ─── Conversation History ───────────────────────────────────────
+
+
+class ConversationListCreateView(generics.ListCreateAPIView):
+    serializer_class = ConversationListSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Conversation.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class ConversationDetailView(generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Conversation.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.request.method == "GET":
+            return ConversationDetailSerializer
+        return ConversationListSerializer
+
+
+# ─── Groq Chat (with conversation persistence) ─────────────────
+
 
 class GroqPoweredChatView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def post(self, request):
         serializer = ChatRequestSerializer(data=request.data)
         if not serializer.is_valid():
@@ -81,44 +182,119 @@ class GroqPoweredChatView(APIView):
 
         validated = serializer.validated_data
         model = validated.get("model")
-        print(f'model {model} type of model {type(model)}')
         if model not in MODEL_LOOKUP:
             return Response(
                 {"detail": f"Model must be one of: {', '.join(MODEL_LOOKUP.keys())}"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        conversation_id = validated.get("conversation_id")
+        conversation = None
+        user_content = ""
+
+        if validated.get("message"):
+            user_content = validated["message"]
+
+            if conversation_id:
+                try:
+                    conversation = Conversation.objects.get(
+                        id=conversation_id, user=request.user
+                    )
+                except Conversation.DoesNotExist:
+                    return Response(
+                        {"detail": "Conversation not found"},
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+
+            if conversation:
+                api_messages = build_context(
+                    conversation, NO_EMOJI_INSTRUCTION, user_content
+                )
+            else:
+                api_messages = [
+                    {"role": "system", "content": NO_EMOJI_INSTRUCTION},
+                    {"role": "user", "content": user_content},
+                ]
+        elif validated.get("messages"):
+            user_content = (
+                validated["messages"][-1]["content"] if validated["messages"] else ""
+            )
+            api_messages = [
+                {"role": "system", "content": NO_EMOJI_INSTRUCTION}
+            ] + validated["messages"]
+        else:
+            return Response(
+                {"detail": "No message provided"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         payload = {
-            "model": model,  # the actual string value needed by Groq
-            "messages": validated["messages"],
+            "model": model,
+            "messages": api_messages,
             "temperature": validated.get("temperature", 0.7),
             "max_tokens": validated.get("max_tokens", 800),
-            "stream": validated.get("stream", False)
+            "stream": validated.get("stream", False),
         }
 
         headers = {
             "Authorization": f"Bearer {settings.GROQ_API_KEY}",
             "Content-Type": "application/json",
-            "Groq-Organization": settings.GROQ_ORGANIZATION_ID
+            "Groq-Organization": settings.GROQ_ORGANIZATION_ID,
         }
 
         try:
-            response = requests.post(GROQ_API_URL, headers=headers, json=payload, timeout=30)
+            response = requests.post(
+                GROQ_API_URL, headers=headers, json=payload, timeout=30
+            )
             if response.status_code != 200:
-                logger.error(f"Groq error: {response.status_code} - {response.text}")
-                return Response({"detail": "Groq API error", "error": response.text}, status=response.status_code)
+                logger.error("Groq error: %s - %s", response.status_code, response.text)
+                return Response(
+                    {"detail": "Groq API error", "error": response.text},
+                    status=response.status_code,
+                )
 
             data = response.json()
-            assistant_message = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-            return Response({
-                "response": clean_response(assistant_message),
-                "model": model
-            }, status=status.HTTP_200_OK)
+            assistant_message = (
+                data.get("choices", [{}])[0].get("message", {}).get("content", "")
+            )
+            cleaned = clean_response(assistant_message)
+
+            is_new = conversation is None
+            if is_new:
+                conversation = Conversation.objects.create(
+                    user=request.user, title="New Chat", model=model
+                )
+
+            ChatMessage.objects.create(
+                conversation=conversation, role="user", content=user_content
+            )
+            ChatMessage.objects.create(
+                conversation=conversation, role="assistant", content=cleaned
+            )
+
+            if is_new:
+                conversation.title = _generate_title(user_content, cleaned)
+
+            conversation.save()
+
+            maybe_summarize(conversation)
+
+            return Response(
+                {
+                    "response": cleaned,
+                    "model": model,
+                    "conversation_id": conversation.id,
+                    "title": conversation.title,
+                },
+                status=status.HTTP_200_OK,
+            )
 
         except requests.RequestException as e:
             logger.exception("Error calling Groq API")
-            return Response({"detail": f"Error communicating with Groq API: {str(e)}"}, status=500)
-
+            return Response(
+                {"detail": f"Error communicating with Groq API: {str(e)}"},
+                status=500,
+            )
 
 
 class GroqPoweredModelListView(APIView):
