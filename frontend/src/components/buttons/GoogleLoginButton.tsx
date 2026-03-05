@@ -15,14 +15,10 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
     }
   };
 
-  const handleGoogleError = () => {
-    onError('Google login failed');
-  };
-
   return (
     <GoogleLogin
       onSuccess={handleGoogleSuccess}
-      onError={handleGoogleError}
+      onError={() => onError('Google login failed')}
       useOneTap
       theme="outline"
       size="large"
@@ -32,15 +28,20 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
   );
 };
 
-// Wrapper component with provider
 interface GoogleLoginWrapperProps {
   onSuccess: (token: string) => void;
   onError: (error: any) => void;
 }
 
 const GoogleLoginWrapper: React.FC<GoogleLoginWrapperProps> = ({ onSuccess, onError }) => {
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const isPlaceholderClientId = !clientId || clientId === 'your-google-client-id';
+  if (isPlaceholderClientId) {
+    return null;
+  }
+
   return (
-    <GoogleOAuthProvider clientId="your-google-client-id.apps.googleusercontent.com">
+    <GoogleOAuthProvider clientId={clientId}>
       <GoogleLoginButton onSuccess={onSuccess} onError={onError} />
     </GoogleOAuthProvider>
   );

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Message, ChatState, ChatSettings } from '../types';
+import type { Message, ChatState, ChatSettings } from '../types';
 
 interface ChatStore extends ChatState {
   settings: ChatSettings;

@@ -133,6 +133,15 @@ CORS_ALLOWED_ORIGINS = [
     'http://0.0.0.0:3000',
     'http://0.0.0.0:8000',
     "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+]
+
+# Allow any localhost/127.0.0.1 Vite port in development (e.g. 5173, 5174, ...)
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^http://localhost:\d+$",
+    r"^http://127\.0\.0\.1:\d+$",
 ]
 
 REST_FRAMEWORK = {

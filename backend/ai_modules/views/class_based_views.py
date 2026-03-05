@@ -81,7 +81,6 @@ class GroqPoweredChatView(APIView):
 
         validated = serializer.validated_data
         model = validated.get("model")
-        print(f'model {model} type of model {type(model)}')
         if model not in MODEL_LOOKUP:
             return Response(
                 {"detail": f"Model must be one of: {', '.join(MODEL_LOOKUP.keys())}"},

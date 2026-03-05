@@ -1,31 +1,31 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from 'react-router-dom';
 
-import ProtectedRoute from "./ProtectedRoute.tsx";
+import ProtectedRoute from './ProtectedRoute';
 
-import Login from "../pages/login/Login.tsx";
-import Register from "../pages/register/Register.tsx";
-import Logging from "../components/logging/Logging.tsx";
-import Dashboard from "../pages/dashboard/Dashboard.tsx";
-import LandingPage from "../pages/landingPage/LandingPage.tsx";
-import ForgotPassword from "../pages/forgotPassword/ForgetPasswrod.tsx";
-import TextSummarizer from "../components/text_summarizer/TextSummarizer.tsx";
-import BlogGenerator from "../components/blog_generator/BlogGenerator.tsx";
-import ChatInterface from "../components/groq_powered_chat/ChatInterface.tsx";
-import LinuxScriptGenerator from "../pages/linux_generator/LinuxScriptGenerator.tsx";
-import TemplateManager from "../components/linux_script_generator/TemplateManager.tsx";
+import Login from '../pages/login/Login';
+import Register from '../pages/register/Register';
+import ForgotPassword from '../pages/forgotPassword/ForgotPassword';
+import LandingPage from '../pages/landingPage/LandingPage';
+import Dashboard from '../pages/dashboard/Dashboard';
+import TextSummarizer from '../components/text_summarizer/TextSummarizer';
+import BlogGenerator from '../components/blog_generator/BlogGenerator';
+import ChatInterface from '../components/groq_powered_chat/ChatInterface';
+import LinuxScriptGenerator from '../pages/linux_generator/LinuxScriptGenerator';
+import TemplateManager from '../components/linux_script_generator/TemplateManager';
+import Logging from '../components/logging/Logging';
 
 const routes = [
-  { path: "/", component: <LandingPage />, protected: false },
-  { path: "/login", component: <Login />, protected: false },
-  { path: "/logging", component: <Logging />, protected: true},
-  { path: "/dashboard", component: <Dashboard />, protected: true}, 
-  { path: "/register", component: <Register />, protected: false },
-  { path: "/forgot-password", component: <ForgotPassword />, protected: false },
-  { path: "/ai/text-summarizer", component: <TextSummarizer />, protected: true },
-  { path: "/ai/blog-generator", component: <BlogGenerator />, protected: true },
-  { path: "/ai/groq-powered-chat", component: <ChatInterface/>, protected: true },
-  { path: "/ai/linux-script-generator/", component: <LinuxScriptGenerator />, protected: true},
-  { path: "/ai/linux-script-generator/template-manager", component: <TemplateManager />, protected: true}
+  { path: '/', component: <LandingPage />, protected: false },
+  { path: '/login', component: <Login />, protected: false },
+  { path: '/register', component: <Register />, protected: false },
+  { path: '/forgot-password', component: <ForgotPassword />, protected: false },
+  { path: '/dashboard', component: <Dashboard />, protected: true },
+  { path: '/logging', component: <Logging />, protected: true },
+  { path: '/ai/text_summarizer/', component: <TextSummarizer />, protected: true },
+  { path: '/ai/blog-generator', component: <BlogGenerator />, protected: true },
+  { path: '/ai/groq-powered-chat', component: <ChatInterface />, protected: true },
+  { path: '/ai/linux-script-generator/', component: <LinuxScriptGenerator />, protected: true },
+  { path: '/ai/linux-script-generator/template-manager', component: <TemplateManager />, protected: true },
 ];
 
 function AppRoutes() {
