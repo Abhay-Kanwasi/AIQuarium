@@ -16,6 +16,7 @@ from ai_modules.serializers import (
     ConversationListSerializer,
     ConversationDetailSerializer,
 )
+from ai_modules.context_manager import build_context, maybe_summarize
 from utils.aiquarium_utils import clean_response
 from utils.ai_modules_utils import generate_with_groq, generate_with_huggingface
 
@@ -205,16 +206,15 @@ class GroqPoweredChatView(APIView):
                         status=status.HTTP_404_NOT_FOUND,
                     )
 
-            history = []
             if conversation:
-                for msg in conversation.messages.all():
-                    history.append({"role": msg.role, "content": msg.content})
-
-            api_messages = (
-                [{"role": "system", "content": NO_EMOJI_INSTRUCTION}]
-                + history
-                + [{"role": "user", "content": user_content}]
-            )
+                api_messages = build_context(
+                    conversation, NO_EMOJI_INSTRUCTION, user_content
+                )
+            else:
+                api_messages = [
+                    {"role": "system", "content": NO_EMOJI_INSTRUCTION},
+                    {"role": "user", "content": user_content},
+                ]
         elif validated.get("messages"):
             user_content = (
                 validated["messages"][-1]["content"] if validated["messages"] else ""
@@ -276,6 +276,8 @@ class GroqPoweredChatView(APIView):
                 conversation.title = _generate_title(user_content, cleaned)
 
             conversation.save()
+
+            maybe_summarize(conversation)
 
             return Response(
                 {

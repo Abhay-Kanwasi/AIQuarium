@@ -24,6 +24,7 @@ class Conversation(models.Model):
     )
     title = models.CharField(max_length=255, default="New Chat")
     model = models.CharField(max_length=100, default="llama-3.1-8b-instant")
+    summary = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
