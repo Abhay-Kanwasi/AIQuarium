@@ -564,7 +564,7 @@ const ChatInterface: React.FC = () => {
   const hasContent = messages.length > 0 || streamingText !== null;
 
   return (
-    <ThemedLayout maxWidth={false} noPadding>
+    <ThemedLayout maxWidth={false} noPadding backTo={{ label: 'Dashboard', path: '/dashboard' }}>
       <Box sx={{ flex: 1, display: 'flex', overflow: 'hidden', minHeight: 0 }}>
         {/* Sidebar */}
         {isMobile ? (
