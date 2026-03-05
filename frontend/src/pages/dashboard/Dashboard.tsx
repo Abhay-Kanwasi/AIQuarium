@@ -22,8 +22,10 @@ import {
   DialogActions as MuiDialogActions,
   InputAdornment,
   Skeleton,
+  Tabs,
+  Tab,
 } from '@mui/material';
-import { Search, FilterList, Star, FavoriteBorder, Favorite, AutoAwesome } from '@mui/icons-material';
+import { Search, FilterList, Star, FavoriteBorder, Favorite, AutoAwesome, Terminal, Psychology } from '@mui/icons-material';
 
 import ThemedLayout from '../../components/layout/ThemedLayout';
 import axiosService, { getBaseURL } from '../../helpers/axios';
@@ -32,6 +34,7 @@ import type { AITool } from '../../types';
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedType, setSelectedType] = useState<'all' | 'api_tool' | 'ml_project'>('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('name');
   const [toolInfoDialogOpen, setToolInfoDialogOpen] = useState(false);
@@ -67,17 +70,21 @@ const Dashboard: React.FC = () => {
     return withLeadingSlash;
   };
 
+  const typeFiltered = useMemo(() => {
+    if (selectedType === 'all') return aiTools;
+    return aiTools.filter((t) => t.project_type === selectedType);
+  }, [aiTools, selectedType]);
+
   const categories = useMemo(() => {
     const categorySet = new Set<string>();
-    aiTools.forEach((tool) => {
+    typeFiltered.forEach((tool) => {
       tool.categories.forEach((category) => categorySet.add(category));
     });
-
     return ['all', 'favorites', ...Array.from(categorySet).sort((a, b) => a.localeCompare(b))];
-  }, [aiTools]);
+  }, [typeFiltered]);
 
   const filteredTools = useMemo(() => {
-    return aiTools
+    return typeFiltered
       .filter((tool) => {
         const query = searchQuery.trim().toLowerCase();
         const matchesSearch =
@@ -93,7 +100,7 @@ const Dashboard: React.FC = () => {
         return matchesSearch && matchesCategory;
       })
       .sort((a, b) => (sortBy === 'rating' ? b.rating - a.rating : a.name.localeCompare(b.name)));
-  }, [aiTools, searchQuery, selectedCategory, sortBy]);
+  }, [typeFiltered, searchQuery, selectedCategory, sortBy]);
 
   const stats = useMemo(() => {
     const total = aiTools.length;
@@ -173,6 +180,42 @@ const Dashboard: React.FC = () => {
         </Grid>
       </Box>
 
+      {/* ── Type tabs ──────────────────────────────── */}
+      <Paper
+        elevation={0}
+        sx={{
+          mb: 2,
+          background: 'rgba(18, 18, 42, 0.5)',
+          border: '1px solid rgba(99, 102, 241, 0.1)',
+          borderRadius: 2.5,
+          overflow: 'hidden',
+        }}
+      >
+        <Tabs
+          value={selectedType}
+          onChange={(_, v) => { setSelectedType(v); setSelectedCategory('all'); }}
+          sx={{
+            minHeight: 42,
+            '& .MuiTab-root': {
+              minHeight: 42,
+              fontFamily: '"JetBrains Mono", monospace',
+              fontSize: '0.8rem',
+              textTransform: 'none',
+              color: '#64748b',
+              '&.Mui-selected': { color: '#a5b4fc' },
+            },
+            '& .MuiTabs-indicator': {
+              background: 'linear-gradient(90deg, #6366f1, #a855f7)',
+              height: 2,
+            },
+          }}
+        >
+          <Tab value="all" label="All Projects" icon={<AutoAwesome sx={{ fontSize: 16 }} />} iconPosition="start" />
+          <Tab value="api_tool" label="API Tools" icon={<Terminal sx={{ fontSize: 16 }} />} iconPosition="start" />
+          <Tab value="ml_project" label="ML Projects" icon={<Psychology sx={{ fontSize: 16 }} />} iconPosition="start" />
+        </Tabs>
+      </Paper>
+
       <Paper
         elevation={0}
         sx={{
@@ -248,7 +291,7 @@ const Dashboard: React.FC = () => {
         }}
       >
         <Typography variant="body2" sx={{ color: '#94a3b8' }}>
-          {loading ? 'Loading tools...' : `Showing ${filteredTools.length} of ${aiTools.length} tools`}
+          {loading ? 'Loading tools...' : `Showing ${filteredTools.length} of ${typeFiltered.length} projects`}
         </Typography>
         {stats.topRated && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: '#c4b5fd' }}>

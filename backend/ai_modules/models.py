@@ -2,6 +2,12 @@ from django.conf import settings
 from django.db import models
 
 
+PROJECT_TYPE_CHOICES = [
+    ("api_tool", "API Tool"),
+    ("ml_project", "ML Project"),
+]
+
+
 class AIModel(models.Model):
     name = models.CharField(max_length=100)
     description = models.TextField()
@@ -11,6 +17,9 @@ class AIModel(models.Model):
     link = models.CharField(max_length=255)
     features = models.JSONField(default=list)
     is_favorite = models.BooleanField(default=False)
+    project_type = models.CharField(
+        max_length=20, choices=PROJECT_TYPE_CHOICES, default="api_tool"
+    )
 
     def __str__(self):
         return self.name

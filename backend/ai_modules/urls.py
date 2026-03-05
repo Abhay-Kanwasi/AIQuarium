@@ -9,6 +9,7 @@ from ai_modules.views.class_based_views import (
     GroqPoweredChatView,
     GroqPoweredModelListView,
 )
+from ai_modules.views.ml_views import LinearRegressionView, LinearRegressionUploadView
 
 urlpatterns = [
     # function-based views
@@ -27,4 +28,8 @@ urlpatterns = [
 
     # linux script generator
     path('linux-script-generator/', include('ai_modules.linux_script_generator.urls')),
+
+    # ML projects
+    path('ml/linear-regression/', LinearRegressionView.as_view(), name='ml-linear-regression'),
+    path('ml/linear-regression/upload/', LinearRegressionUploadView.as_view(), name='ml-linear-regression-upload'),
 ]
