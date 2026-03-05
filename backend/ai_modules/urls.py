@@ -4,8 +4,10 @@ from ai_modules.views.class_based_views import (
     AIModelDetailView,
     AIModelListCreateView,
     BlogGeneratorView,
+    ConversationDetailView,
+    ConversationListCreateView,
     GroqPoweredChatView,
-    GroqPoweredModelListView
+    GroqPoweredModelListView,
 )
 
 urlpatterns = [
@@ -19,6 +21,10 @@ urlpatterns = [
     path('groq_powered_chat/', GroqPoweredChatView.as_view(), name='ai-groq-powered-chat'),
     path('groq_powered_models/', GroqPoweredModelListView.as_view(), name='ai-groq-powered-model-list'),
 
-    # include the linux_script_generator URLs
+    # conversation history
+    path('conversations/', ConversationListCreateView.as_view(), name='conversation-list'),
+    path('conversations/<int:pk>/', ConversationDetailView.as_view(), name='conversation-detail'),
+
+    # linux script generator
     path('linux-script-generator/', include('ai_modules.linux_script_generator.urls')),
 ]

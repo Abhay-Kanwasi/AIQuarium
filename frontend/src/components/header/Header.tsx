@@ -84,7 +84,7 @@ const HeaderBar: React.FC = () => {
 
           <Box
             sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer', mr: 3 }}
-            onClick={() => navigate(auth ? '/dashboard' : '/')}
+            onClick={() => navigate('/')}
           >
             <AutoAwesome sx={{ mr: 1, color: '#a855f7' }} />
             <Typography

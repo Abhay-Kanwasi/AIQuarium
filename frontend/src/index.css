@@ -231,6 +231,25 @@ html {
   background: rgba(99, 102, 241, 0.3);
 }
 
+/* ── Typing indicator (three dots) ────────────────────── */
+@keyframes typingBounce {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6366f1;
+  display: inline-block;
+  animation: typingBounce 1.4s ease-in-out infinite both;
+}
+
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+.typing-dot:nth-child(3) { animation-delay: 0s; }
+
 /* ── Pulse animation for empty states ─────────────────── */
 @keyframes gentlePulse {
   0%, 100% { opacity: 0.4; transform: scale(1); }
@@ -239,6 +258,176 @@ html {
 
 .pulse-icon {
   animation: gentlePulse 3s ease-in-out infinite;
+}
+
+/* ── Markdown content ─────────────────────────────────── */
+.md-content {
+  color: #e2e8f0;
+  line-height: 1.75;
+  font-size: 0.9rem;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.md-content > *:first-child { margin-top: 0; }
+.md-content > *:last-child  { margin-bottom: 0; }
+
+.md-content h1,
+.md-content h2,
+.md-content h3,
+.md-content h4,
+.md-content h5,
+.md-content h6 {
+  color: #f1f5f9;
+  font-weight: 600;
+  margin: 1.2em 0 0.4em;
+  line-height: 1.3;
+}
+
+.md-content h1 { font-size: 1.35em; }
+.md-content h2 { font-size: 1.2em; }
+.md-content h3 { font-size: 1.08em; }
+.md-content h4 { font-size: 1em; }
+
+.md-content p {
+  margin: 0.6em 0;
+}
+
+.md-content ul,
+.md-content ol {
+  padding-left: 1.5em;
+  margin: 0.5em 0;
+}
+
+.md-content li {
+  margin: 0.3em 0;
+}
+
+.md-content li > p {
+  margin: 0.2em 0;
+}
+
+.md-content code {
+  background: rgba(99, 102, 241, 0.12);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  color: #a5b4fc;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+.md-content pre {
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(99, 102, 241, 0.12);
+  border-radius: 8px;
+  padding: 1em 1.2em;
+  overflow-x: auto;
+  margin: 0.8em 0;
+  position: relative;
+}
+
+.md-content pre code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  color: #22d3ee;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  display: block;
+  white-space: pre;
+}
+
+.md-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  font-size: 0.88em;
+}
+
+.md-content th,
+.md-content td {
+  padding: 0.55em 0.8em;
+  border: 1px solid rgba(99, 102, 241, 0.15);
+  text-align: left;
+}
+
+.md-content th {
+  background: rgba(99, 102, 241, 0.1);
+  color: #a5b4fc;
+  font-weight: 600;
+}
+
+.md-content td {
+  color: #cbd5e1;
+}
+
+.md-content tr:nth-child(even) td {
+  background: rgba(99, 102, 241, 0.04);
+}
+
+.md-content blockquote {
+  border-left: 3px solid #6366f1;
+  padding: 0.4em 1em;
+  margin: 0.8em 0;
+  color: #94a3b8;
+  background: rgba(99, 102, 241, 0.05);
+  border-radius: 0 8px 8px 0;
+}
+
+.md-content blockquote p {
+  margin: 0.3em 0;
+}
+
+.md-content strong {
+  color: #f1f5f9;
+  font-weight: 600;
+}
+
+.md-content a {
+  color: #818cf8;
+  text-decoration: none;
+}
+
+.md-content a:hover {
+  text-decoration: underline;
+}
+
+.md-content hr {
+  border: none;
+  border-top: 1px solid rgba(99, 102, 241, 0.15);
+  margin: 1em 0;
+}
+
+.md-content img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+/* Copy button injected by MarkdownContent */
+.md-copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  color: #94a3b8;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+  font-family: 'Inter', sans-serif;
+  z-index: 2;
+}
+
+pre:hover .md-copy-btn {
+  opacity: 1;
+}
+
+.md-copy-btn:hover {
+  background: rgba(99, 102, 241, 0.3);
+  color: #e2e8f0;
 }
 
 /* ── Reduce motion ────────────────────────────────────── */

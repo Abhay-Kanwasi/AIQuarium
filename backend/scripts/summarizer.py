@@ -7,7 +7,7 @@ def summarize_text(text: str, max_words: int = 120):
     payload = {
         "model": "llama-3.1-8b-instant",
         "messages": [
-            {"role": "system", "content": "You are a helpful summarization assistant."},
+            {"role": "system", "content": "You are a helpful summarization assistant. Do not use any emojis or emoticons in your response."},
             {
                 "role": "user",
                 "content": f"Summarize the following text in {max_words} words or less:\n\n{text}"

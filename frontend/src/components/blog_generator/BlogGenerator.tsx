@@ -23,6 +23,7 @@ import {
 import { ContentCopy, Save, Refresh, Article, ArrowUpward } from '@mui/icons-material';
 
 import ThemedLayout from '../layout/ThemedLayout';
+import MarkdownContent from '../common/MarkdownContent';
 import axiosService, { getBaseURL } from '../../helpers/axios';
 
 interface BlogResponse {
@@ -282,16 +283,7 @@ const BlogGenerator: React.FC = () => {
             </Box>
             <Divider sx={{ borderColor: 'rgba(99,102,241,0.08)' }} />
             <Box sx={{ p: { xs: 2, sm: 3 } }}>
-              <Typography
-                variant="body2"
-                sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#cbd5e1' }}
-                dangerouslySetInnerHTML={{
-                  __html: blog
-                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                    .replace(/^\* /gm, '&bull; ')
-                    .replace(/^### /gm, ''),
-                }}
-              />
+              <MarkdownContent content={blog} />
             </Box>
           </Paper>
         </Fade>

@@ -234,9 +234,16 @@ const LandingPage: React.FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
+  const auth = (() => {
+    try { return JSON.parse(localStorage.getItem('auth') || 'null'); }
+    catch { return null; }
+  })();
+  const isLoggedIn = Boolean(auth?.access);
+
   const experiments = useMemo(() => [
     {
       name: 'text-summarizer',
+      link: '/ai/text_summarizer/',
       desc: 'Groq LLM inference for extractive summarization',
       status: 'live' as const,
       metrics: '~0.3s avg response',
@@ -244,6 +251,7 @@ const LandingPage: React.FC = () => {
     },
     {
       name: 'blog-generator',
+      link: '/ai/blog-generator',
       desc: 'Multi-provider blog generation with tone control',
       status: 'live' as const,
       metrics: '2 providers, 5 tones',
@@ -251,6 +259,7 @@ const LandingPage: React.FC = () => {
     },
     {
       name: 'groq-chat',
+      link: '/ai/groq-powered-chat',
       desc: 'Multi-turn LLM chat with model selection and tuning',
       status: 'live' as const,
       metrics: '6+ models available',
@@ -258,12 +267,21 @@ const LandingPage: React.FC = () => {
     },
     {
       name: 'linux-script-gen',
+      link: '/ai/linux-script-generator/',
       desc: 'Template + AI hybrid script generation for Linux',
       status: 'live' as const,
       metrics: 'YAML templates + AI beta',
       tags: ['automation', 'devops'],
     },
   ], []);
+
+  const goToExperiment = (link: string) => {
+    if (isLoggedIn) {
+      navigate(link);
+    } else {
+      navigate('/login', { state: { from: link } });
+    }
+  };
 
   const upcoming = [
     'AI agent framework with LangGraph',
@@ -290,12 +308,29 @@ const LandingPage: React.FC = () => {
               </Box>
               <Box sx={{ flexGrow: 1 }} />
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                {isLoggedIn ? (
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={() => navigate('/dashboard')}
+                    sx={{
+                      fontFamily: '"JetBrains Mono", monospace',
+                      fontSize: '0.8rem',
+                      px: 2,
+                      borderColor: 'rgba(99,102,241,0.3)',
+                      '&:hover': { borderColor: '#6366f1' },
+                    }}
+                  >
+                    Dashboard
+                  </Button>
+                ) : (<>
                 <Button size="small" onClick={() => navigate('/login')} sx={{ color: '#64748b', fontFamily: '"JetBrains Mono", monospace', fontSize: '0.8rem', '&:hover': { color: '#f1f5f9' } }}>
                   {CARD_BUTTON.SIGN_IN}
                 </Button>
                 <Button variant="outlined" size="small" onClick={() => navigate('/register')} sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '0.8rem', px: 2, borderColor: 'rgba(99,102,241,0.3)', '&:hover': { borderColor: '#6366f1' } }}>
                   {CARD_BUTTON.SIGN_UP}
                 </Button>
+                </>)}
               </Box>
             </Toolbar>
           </Container>
@@ -325,12 +360,18 @@ const LandingPage: React.FC = () => {
                     A growing collection of AI/ML experiments. Each project is a working tool — real APIs, real inference, real results. New experiments get added as I go deeper.
                   </Typography>
                   <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                    <Button variant="contained" endIcon={<ArrowForward />} onClick={() => navigate('/register')} sx={{ px: 3, py: 1.25 }}>
-                      Explore Projects
-                    </Button>
-                    <Button variant="text" onClick={() => navigate('/login')} sx={{ color: '#64748b', '&:hover': { color: '#f1f5f9' } }}>
-                      Sign In
-                    </Button>
+                    {isLoggedIn ? (
+                      <Button variant="contained" endIcon={<ArrowForward />} onClick={() => navigate('/dashboard')} sx={{ px: 3, py: 1.25 }}>
+                        Go to Dashboard
+                      </Button>
+                    ) : (<>
+                      <Button variant="contained" endIcon={<ArrowForward />} onClick={() => navigate('/register')} sx={{ px: 3, py: 1.25 }}>
+                        Explore Projects
+                      </Button>
+                      <Button variant="text" onClick={() => navigate('/login')} sx={{ color: '#64748b', '&:hover': { color: '#f1f5f9' } }}>
+                        Sign In
+                      </Button>
+                    </>)}
                   </Box>
                 </FadeIn>
               </Grid>
@@ -393,7 +434,7 @@ const LandingPage: React.FC = () => {
                 <Grid item xs={12} sm={6} key={exp.name}>
                   <FadeIn delay={i * 80}>
                     <Box
-                      onClick={() => navigate('/register')}
+                      onClick={() => goToExperiment(exp.link)}
                       sx={{
                         p: { xs: 2, sm: 2.5 },
                         borderRadius: 2.5,
@@ -506,8 +547,13 @@ const LandingPage: React.FC = () => {
                 <Typography sx={{ mb: 3, color: '#475569', fontSize: { xs: '0.9rem', sm: '1rem' }, lineHeight: 1.6 }}>
                   Everything hits Groq, HuggingFace, and LangChain directly — no mocks.
                 </Typography>
-                <Button variant="contained" onClick={() => navigate('/register')} endIcon={<ArrowForward />} sx={{ px: 4, py: 1.25 }}>
-                  Explore Projects
+                <Button
+                  variant="contained"
+                  onClick={() => navigate(isLoggedIn ? '/dashboard' : '/register')}
+                  endIcon={<ArrowForward />}
+                  sx={{ px: 4, py: 1.25 }}
+                >
+                  {isLoggedIn ? 'Go to Dashboard' : 'Explore Projects'}
                 </Button>
               </Box>
             </FadeIn>

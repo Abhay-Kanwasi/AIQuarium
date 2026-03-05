@@ -13,19 +13,36 @@ const ThemedLayout: React.FC<ThemedLayoutProps> = ({
   maxWidth = 'lg',
   noPadding = false,
 }) => {
+  const locked = maxWidth === false || noPadding;
+
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative' }}>
-      {/* Animated mesh background */}
+    <Box
+      sx={{
+        ...(locked
+          ? { height: '100vh', overflow: 'hidden' }
+          : { minHeight: '100vh' }),
+        display: 'flex',
+        flexDirection: 'column',
+        position: 'relative',
+      }}
+    >
       <div className="mesh-bg">
         <div className="mesh-orb3" />
       </div>
       <div className="dot-grid" />
 
-      {/* Content */}
-      <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <Box
+        sx={{
+          position: 'relative',
+          zIndex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          ...(locked ? { flex: 1, minHeight: 0 } : { minHeight: '100vh' }),
+        }}
+      >
         <HeaderBar />
-        {maxWidth === false || noPadding ? (
-          <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        {locked ? (
+          <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
             {children}
           </Box>
         ) : (

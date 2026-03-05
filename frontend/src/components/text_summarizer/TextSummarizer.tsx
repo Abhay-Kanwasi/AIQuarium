@@ -15,6 +15,7 @@ import {
 import { ContentCopy, Save, Summarize } from '@mui/icons-material';
 
 import ThemedLayout from '../layout/ThemedLayout';
+import MarkdownContent from '../common/MarkdownContent';
 import axiosService, { getBaseURL } from '../../helpers/axios';
 
 const TextSummarizer: React.FC = () => {
@@ -169,9 +170,7 @@ const TextSummarizer: React.FC = () => {
               </Tooltip>
             </Box>
           </Box>
-          <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.7, color: '#cbd5e1' }}>
-            {summary}
-          </Typography>
+          <MarkdownContent content={summary} />
         </Paper>
       )}
 

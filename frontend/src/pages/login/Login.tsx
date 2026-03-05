@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import {
   Box,
@@ -22,6 +22,8 @@ import { getBaseURL } from '../../helpers/axios';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = (location.state as { from?: string })?.from || '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,7 +49,7 @@ const Login: React.FC = () => {
           refresh: res.data.refresh,
           user: res.data.user,
         }));
-        navigate('/dashboard');
+        navigate(redirectTo, { replace: true });
       })
       .catch((err) => {
         setError(err.request?.response || 'Invalid credentials!');
@@ -71,7 +73,7 @@ const Login: React.FC = () => {
         user: response.data.user,
       }));
       setGoogleLoading(false);
-      navigate('/dashboard');
+      navigate(redirectTo, { replace: true });
     } catch (err: any) {
       const msg = err.response?.data?.error;
       setError(Array.isArray(msg) ? msg[0] : msg || 'Google login failed. Please try again.');
@@ -200,7 +202,7 @@ const Login: React.FC = () => {
                   Forgot password?
                 </Link>
                 <Typography sx={{ color: '#475569' }}>|</Typography>
-                <Link onClick={() => navigate('/register')} sx={{ cursor: 'pointer', fontWeight: 500, textDecoration: 'none', fontSize: '0.875rem', color: '#818cf8' }}>
+                <Link onClick={() => navigate('/register', { state: { from: redirectTo } })} sx={{ cursor: 'pointer', fontWeight: 500, textDecoration: 'none', fontSize: '0.875rem', color: '#818cf8' }}>
                   Create account
                 </Link>
               </Box>

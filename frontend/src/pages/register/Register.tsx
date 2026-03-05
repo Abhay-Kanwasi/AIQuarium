@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import {
   Box,
@@ -26,6 +26,8 @@ import { getBaseURL } from '../../helpers/axios';
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = (location.state as { from?: string })?.from || '/';
 
   const [successOpen, setSuccessOpen] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -47,12 +49,13 @@ const Register: React.FC = () => {
     axios
       .post(`${getBaseURL()}/account/api/register/`, formData)
       .then((res) => {
-        if (res.data.success) setSuccessOpen(true);
         localStorage.setItem('auth', JSON.stringify({
           access: res.data.access,
           refresh: res.data.refresh,
           user: res.data.user,
         }));
+        setSuccessOpen(true);
+        setTimeout(() => navigate(redirectTo, { replace: true }), 1200);
       })
       .catch((err) => {
         const responseErrors = err.response?.data?.error;
@@ -189,7 +192,7 @@ const Register: React.FC = () => {
               <Box sx={{ textAlign: 'center', mt: 3 }}>
                 <Typography variant="body2" sx={{ color: '#94a3b8' }}>
                   Already have an account?{' '}
-                  <Link onClick={() => navigate('/login')} sx={{ cursor: 'pointer', fontWeight: 600, textDecoration: 'none', color: '#818cf8' }}>
+                  <Link onClick={() => navigate('/login', { state: { from: redirectTo } })} sx={{ cursor: 'pointer', fontWeight: 600, textDecoration: 'none', color: '#818cf8' }}>
                     Sign in
                   </Link>
                 </Typography>
@@ -203,9 +206,9 @@ const Register: React.FC = () => {
         </Fade>
       </Container>
 
-      <Snackbar open={successOpen} autoHideDuration={4000} onClose={() => navigate('/login')} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
-        <Alert severity="success" variant="filled" onClose={() => navigate('/login')}>
-          Registration successful! Redirecting to login...
+      <Snackbar open={successOpen} autoHideDuration={3000} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+        <Alert severity="success" variant="filled">
+          Account created! Redirecting...
         </Alert>
       </Snackbar>
     </Box>
