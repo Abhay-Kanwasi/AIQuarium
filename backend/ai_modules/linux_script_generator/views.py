@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
+from account.dao.loggingservice import logging_service
 from utils.aiquarium_utils import generate_ai_script, generate_script_from_templates
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,8 @@ class StableScriptGeneratorView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             script = generate_script_from_templates(data["os"], data["packages"])
+            pkg_ids = [p.get("id", "") for p in data["packages"]]
+            logging_service("INFO", "Script Generated (Stable)", f"OS: {data['os']}, Packages: {', '.join(pkg_ids)}")
             return HttpResponse(script, content_type="text/plain")
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -69,6 +72,8 @@ class BetaScriptGeneratorView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             script = generate_ai_script(data["os"], data["packages"])
+            pkg_ids = [p.get("id", "") for p in data["packages"]]
+            logging_service("INFO", "Script Generated (AI Beta)", f"OS: {data['os']}, Packages: {', '.join(pkg_ids)}")
             return HttpResponse(script, content_type="text/plain")
         except Exception as e:
             logger.exception("AI script generation failed")

@@ -17,6 +17,7 @@ from ai_modules.serializers import (
     ConversationDetailSerializer,
 )
 from ai_modules.context_manager import build_context, maybe_summarize
+from account.dao.loggingservice import logging_service
 from utils.aiquarium_utils import clean_response
 from utils.ai_modules_utils import generate_with_groq, generate_with_huggingface
 
@@ -132,6 +133,7 @@ class BlogGeneratorView(APIView):
                 content = clean_response(generate_with_huggingface(topic, tone))
             else:
                 content = clean_response(generate_with_groq(topic, tone))
+            logging_service("INFO", "Blog Generated", f"Topic: {topic[:80]}, Provider: {api_provider}")
             return Response(
                 {"content": content, "status": "success"},
                 status=status.HTTP_200_OK,
@@ -278,6 +280,8 @@ class GroqPoweredChatView(APIView):
             conversation.save()
 
             maybe_summarize(conversation)
+
+            logging_service("INFO", "Groq Chat", f"Model: {model}, Conversation: {conversation.id}")
 
             return Response(
                 {

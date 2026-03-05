@@ -51,11 +51,11 @@ function Logging() {
     setLoading(true);
     try {
       if (!filterDate) {
-        const resp = await axiosService.get(`${getBaseURL()}/api/logging?page=${currentPage}`);
+        const resp = await axiosService.get(`${getBaseURL()}/account/api/logging/?page=${currentPage}`);
         setData(resp.data.logs || []);
         setFilteredData([]);
       } else {
-        const resp = await axiosService.get(`${getBaseURL()}/api/logging?filterdate=${filterDate}&pages=${currentPage}`);
+        const resp = await axiosService.get(`${getBaseURL()}/account/api/logging/?filterdate=${filterDate}&pages=${currentPage}`);
         setFilteredData(resp.data.filtered_loggings || []);
       }
     } catch (error) {

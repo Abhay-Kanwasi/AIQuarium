@@ -82,6 +82,7 @@ def register(request):
             )
             user.set_password(password1)
             user.save()
+            logging_service("INFO", "User Registration", f"New user registered: {email}")
             return JsonResponse({
                 'success': [_('Registration successful; check your email to activate the account.')]
             }, status=status.HTTP_201_CREATED)
@@ -228,6 +229,7 @@ def google_login(request):
             refresh = RefreshToken.for_user(user)
             access_token = refresh.access_token
             
+            logging_service("LOGIN", "Google Login", f"Google login: {user.email}")
             return Response({
                 'access': str(access_token),
                 'refresh': str(refresh),
