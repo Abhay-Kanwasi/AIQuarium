@@ -8,7 +8,7 @@ class AIModelSerializer(serializers.ModelSerializer):
         model = AIModel
         fields = [
             'id', 'name', 'description', 'categories', 'rating',
-            'image_url', 'link', 'features', 'is_favorite'
+            'image_url', 'link', 'features', 'is_favorite', 'project_type'
         ]
 
 

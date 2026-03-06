@@ -29,6 +29,7 @@ export interface AITool {
   link: string;
   features: string[];
   is_favorite: boolean;
+  project_type: 'api_tool' | 'ml_project';
 }
 
 export interface LogData {

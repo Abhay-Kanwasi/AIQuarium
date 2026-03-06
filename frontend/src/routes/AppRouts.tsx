@@ -13,6 +13,7 @@ import ChatInterface from '../components/groq_powered_chat/ChatInterface';
 import LinuxScriptGenerator from '../pages/linux_generator/LinuxScriptGenerator';
 import TemplateManager from '../components/linux_script_generator/TemplateManager';
 import Logging from '../components/logging/Logging';
+import LinearRegression from '../pages/ml_projects/LinearRegression';
 
 const routes = [
   { path: '/', component: <LandingPage />, protected: false },
@@ -26,6 +27,7 @@ const routes = [
   { path: '/ai/groq-powered-chat', component: <ChatInterface />, protected: true },
   { path: '/ai/linux-script-generator/', component: <LinuxScriptGenerator />, protected: true },
   { path: '/ai/linux-script-generator/template-manager', component: <TemplateManager />, protected: true },
+  { path: '/ml/linear-regression', component: <LinearRegression />, protected: true },
 ];
 
 function AppRoutes() {
