@@ -192,7 +192,7 @@ function NodeGraph() {
           />
         ))}
       </svg>
-      {nodes.map((n, i) => (
+      {nodes.map((n) => (
         <Box
           key={n.label}
           className="node-item"

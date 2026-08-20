@@ -195,15 +195,13 @@ const HeaderBar: React.FC = () => {
         anchor="left"
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        slotProps={{
-          paper: {
-            sx: {
-              width: 260,
-              pt: 1,
-              background: 'rgba(6, 6, 15, 0.95)',
-              backdropFilter: 'blur(20px)',
-              borderRight: '1px solid rgba(99, 102, 241, 0.1)',
-            },
+        PaperProps={{
+          sx: {
+            width: 260,
+            pt: 1,
+            background: 'rgba(6, 6, 15, 0.95)',
+            backdropFilter: 'blur(20px)',
+            borderRight: '1px solid rgba(99, 102, 241, 0.1)',
           },
         }}
       >
