@@ -133,13 +133,9 @@ STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 CORS_ALLOWED_ORIGINS = [
-    'http://localhost:3000',
-    'http://0.0.0.0:3000',
-    'http://0.0.0.0:8000',
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
+    origin.strip()
+    for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
+    if origin.strip()
 ]
 
 # Allow any localhost/127.0.0.1 Vite port in development (e.g. 5173, 5174, ...)
