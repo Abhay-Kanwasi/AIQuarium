@@ -15,11 +15,8 @@ services:
       - SQL_DATABASE=${DB_NAME}
       - SQL_USER=${DB_USER}
       - SQL_PASSWORD=${DB_PASSWORD}
-      - SQL_HOST=db
-      - SQL_PORT=5432
-    depends_on:
-      db:
-        condition: service_healthy  
+      - SQL_HOST=${DB_HOST}
+      - SQL_PORT=${DB_PORT}
     networks:
       - aiquarium-network
     restart: unless-stopped

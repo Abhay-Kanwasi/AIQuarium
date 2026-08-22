@@ -5,36 +5,41 @@ FROM python:3.10-slim AS builder
 
 WORKDIR /app
 
-# Install build dependencies and uv
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc python3-dev && \
+    apt-get install -y --no-install-recommends gcc python3-dev libpq-dev && \
     pip install --no-cache-dir uv
 
-# Add uv to PATH
 ENV PATH="/root/.local/bin:${PATH}"
 
-# Copy requirements
 COPY backend/requirements ./requirements
-
 WORKDIR /app/requirements
 
-# Create venv and install dependencies using global `uv`
+# Production image: base.txt only, NOT dev.txt
 RUN uv venv /venv && \
-    uv pip install -r dev.txt --python /venv/bin/python
+    uv pip install -r base.txt --python /venv/bin/python
 
 # === Stage 2: Final runtime image ===
 FROM python:3.10-slim
 
+# psycopg2-binary needs libpq at runtime too
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libpq5 && \
+    rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
-# Copy virtual environment from builder stage
 COPY --from=builder /venv /venv
 COPY backend/ .
 
-# Set up PATH so we can run Python packages
-ENV PATH="/venv/bin:${PATH}"
+ENV PATH="/venv/bin:${PATH}" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-# Expose port and run server
+RUN mkdir -p logs
+
+COPY devops/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
 EXPOSE 8000
 
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+ENTRYPOINT ["/entrypoint.sh"]
