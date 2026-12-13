@@ -64,51 +64,9 @@ AIQuarium/
 
 ## Environment Variables
 
-### Backend (`backend/.env`)
+Create one `.env` file in the repository root by copying `.env.example`, then fill in the values for your environment. The same file is used by Django, Vite, and Docker Compose. Keep credentials and API tokens private.
 
-```env
-DJANGO_SECRET_KEY=your-django-secret-key
-DEBUG=True
-ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
-
-# Database
-SQL_ENGINE=django.db.backends.postgresql
-SQL_DATABASE=aiquarium
-SQL_USER=aiquarium
-SQL_PASSWORD=aiquarium
-SQL_HOST=localhost
-SQL_PORT=5432
-
-# AI APIs
-GROQ_API_KEY=your-groq-api-key
-GROQ_ORGANIZATION_ID=your-groq-org-id
-HUGGINGFACE_API_TOKEN=your-hf-token
-HF_MODEL_ID=meta-llama/Llama-3.3-70B-Instruct
-
-# Google OAuth
-GOOGLE_OAUTH2_CLIENT_ID=your-google-client-id
-GOOGLE_OAUTH2_CLIENT_SECRET=your-google-client-secret
-```
-
-### Frontend (`frontend/.env`)
-
-```env
-VITE_API_URL=http://localhost:8000
-VITE_GOOGLE_CLIENT_ID=your-google-client-id
-```
-
-### Docker Compose (`devops/.env`)
-
-```env
-DB_NAME=aiquarium
-DB_USER=aiquarium
-DB_PASSWORD=aiquarium
-DJANGO_SECRET_KEY=your-django-secret-key
-DEBUG=True
-ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
-GROQ_API_KEY=your-groq-api-key
-HUGGINGFACE_API_TOKEN=your-hf-token
-```
+Set `DB_MODE=local` to use `LOCAL_DB_HOST`, `LOCAL_DB_NAME`, `LOCAL_DB_USER`, `LOCAL_DB_PASSWORD`, and `LOCAL_DB_PORT`; set `DB_MODE=cloud` to use the corresponding `CLOUD_DB_*` values. For a local non-Docker database, `LOCAL_DB_HOST` is usually `localhost`. In Docker, Compose points `LOCAL_DB_HOST` at its `db` service. Cloud database access from Docker uses the configured cloud host and credentials.
 
 ---
 
@@ -118,13 +76,11 @@ HUGGINGFACE_API_TOKEN=your-hf-token
 git clone https://github.com/your-username/AIQuarium.git
 cd AIQuarium
 
-# Create env files
-cp devops/.env.example devops/.env    # add your API keys
-cp .env.example .env                  # frontend env
+# Create the shared root environment file and fill in its values
+cp .env.example .env
 
 # Start everything
-cd devops
-docker compose up --build
+docker compose -f devops/docker-compose.yaml up
 ```
 
 This starts three containers:
@@ -133,11 +89,13 @@ This starts three containers:
 - **db** -- PostgreSQL 16
 
 ```bash
-docker compose down       # stop
-docker compose down -v    # stop + delete database volume
+docker compose -f devops/docker-compose.yaml down       # stop
+docker compose -f devops/docker-compose.yaml down -v    # stop + delete database volume
 ```
 
-## Running Manually
+## Running Without Docker
+
+Create the root `.env` as described above and set `DB_MODE=local`. Make sure PostgreSQL is running and the `LOCAL_DB_*` values match it. Then start the backend and frontend in separate terminals.
 
 ### Backend
 
@@ -148,10 +106,8 @@ source venv/bin/activate
 
 pip install -r requirements/dev.txt
 
-# Set up PostgreSQL (use the provided script or create manually)
+# Set up PostgreSQL and create the database/user configured in LOCAL_DB_*
 psql -U postgres -f db_init.sql
-
-# Create backend/.env (see above)
 
 python manage.py makemigrations
 python manage.py migrate
@@ -165,7 +121,6 @@ python manage.py runserver
 ```bash
 cd frontend
 npm install
-# Create frontend/.env with VITE_API_URL=http://localhost:8000
 npm run dev
 ```
 

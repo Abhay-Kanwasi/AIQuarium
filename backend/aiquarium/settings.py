@@ -17,7 +17,8 @@ from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / '.env') 
+# Single .env at the project root (shared by docker-compose, Django and Vite)
+load_dotenv(BASE_DIR.parent / '.env')
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
@@ -80,17 +81,21 @@ WSGI_APPLICATION = 'aiquarium.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# DB_MODE=local|cloud selects which set of variables is used
+DB_MODE = os.getenv("DB_MODE", "local").strip().lower()
+if DB_MODE not in ("local", "cloud"):
+    raise ValueError("DB_MODE must be 'local' or 'cloud'")
+_p = "CLOUD_DB_" if DB_MODE == "cloud" else "LOCAL_DB_"
+
 DATABASES = {
     "default": {
-        "ENGINE": os.environ.get("SQL_ENGINE", "django.db.backends.postgresql"),
-        "NAME": os.environ.get("SQL_DATABASE", 'aiquarium'),
-        "USER": os.environ.get("SQL_USER", "aiquarium"),
-        "PASSWORD": os.environ.get("SQL_PASSWORD", "aiquarium"),
-        "HOST": os.environ.get("SQL_HOST", "localhost"),
-        "PORT": os.environ.get("SQL_PORT", "5432"),
-        "OPTIONS": {
-            "sslmode": "require",
-        },
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get(_p + "NAME", "aiquarium"),
+        "USER": os.environ.get(_p + "USER", "aiquarium"),
+        "PASSWORD": os.environ.get(_p + "PASSWORD", "aiquarium"),
+        "HOST": os.environ.get(_p + "HOST", "localhost"),
+        "PORT": os.environ.get(_p + "PORT", "5432"),
+        "OPTIONS": {"sslmode": "require" if DB_MODE == "cloud" else "prefer"},
     }
 }
 
@@ -238,7 +243,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'uploads')
 HUGGINGFACE_API_TOKEN = os.getenv('HUGGINGFACE_API_TOKEN')
 
 GROQ_API_KEY= os.getenv('GROQ_API_KEY')
-BLOG_HF_MODEL_ID = os.getenv("HF_MODEL_ID", "mistralai/Mistral-7B-Instruct-v0.3")
+BLOG_HF_MODEL_ID = os.getenv("BLOG_HF_MODEL_ID", "mistralai/Mistral-7B-Instruct-v0.3")
 GROQ_ORGANIZATION_ID=os.getenv("GROQ_ORGANIZATION_ID", "org_01jfsc6f0ve1yt0apjp5qqj1gw")
 
 GENERATOR_TEMPLATES_DIR = os.path.join(BASE_DIR, 'generator', 'templates')

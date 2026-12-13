@@ -9,18 +9,13 @@ services:
     volumes:
       - ../backend:/app
     env_file:
-      - .env
+      - ../.env
     environment:
-      - SQL_ENGINE=django.db.backends.postgresql
-      - SQL_DATABASE=${DB_NAME}
-      - SQL_USER=${DB_USER}
-      - SQL_PASSWORD=${DB_PASSWORD}
-      - SQL_HOST=${DB_HOST}
-      - SQL_PORT=${DB_PORT}
+      # Inside docker the local DB is the compose 'db' service
+      - LOCAL_DB_HOST=db
     networks:
       - aiquarium-network
     restart: unless-stopped
-    command: sh -c "python manage.py makemigrations --noinput && python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
 
   frontend:
     build:
@@ -43,11 +38,11 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_DB: aiquarium
-      POSTGRES_USER: aiquarium
-      POSTGRES_PASSWORD: aiquarium
+      POSTGRES_DB: ${LOCAL_DB_NAME:-aiquarium}
+      POSTGRES_USER: ${LOCAL_DB_USER:-aiquarium}
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-aiquarium}
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "aiquarium"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
       interval: 10s
       timeout: 5s
       retries: 5
