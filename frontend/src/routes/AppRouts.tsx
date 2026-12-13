@@ -25,6 +25,7 @@ const routes = [
   { path: '/ai/text_summarizer/', component: <TextSummarizer />, protected: true },
   { path: '/ai/blog-generator', component: <BlogGenerator />, protected: true },
   { path: '/ai/groq-powered-chat', component: <ChatInterface />, protected: true },
+  { path: '/ai/groq-powered-chat/:conversationId', component: <ChatInterface />, protected: true },
   { path: '/ai/linux-script-generator/', component: <LinuxScriptGenerator />, protected: true },
   { path: '/ai/linux-script-generator/template-manager', component: <TemplateManager />, protected: true },
   { path: '/ml/linear-regression', component: <LinearRegression />, protected: true },

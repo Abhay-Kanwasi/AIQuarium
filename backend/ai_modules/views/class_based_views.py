@@ -1,7 +1,9 @@
 import logging
+import json
 import requests
 
 from django.conf import settings
+from django.http import StreamingHttpResponse
 
 from rest_framework import status, generics
 from rest_framework.permissions import IsAuthenticated
@@ -29,6 +31,11 @@ NO_EMOJI_INSTRUCTION = (
     "Do not include any emojis, emoticons, or unicode pictographic symbols "
     "in your responses. Use clean, well-structured plain text only."
 )
+CODE_FORMAT_INSTRUCTION = (
+    "When returning code, always use fenced markdown code blocks with a language tag "
+    "(for example: ```python ... ```). Never write multi-line code inline in prose."
+)
+SYSTEM_INSTRUCTION = f"{NO_EMOJI_INSTRUCTION} {CODE_FORMAT_INSTRUCTION}"
 
 TITLE_MODEL = "llama-3.1-8b-instant"
 
@@ -161,6 +168,8 @@ class ConversationListCreateView(generics.ListCreateAPIView):
 
 class ConversationDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated]
+    lookup_field = "public_id"
+    lookup_url_kwarg = "public_id"
 
     def get_queryset(self):
         return Conversation.objects.filter(user=self.request.user)
@@ -176,6 +185,24 @@ class ConversationDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class GroqPoweredChatView(APIView):
     permission_classes = [IsAuthenticated]
+
+    @staticmethod
+    def _persist_messages(conversation, user_content, assistant_content):
+        ChatMessage.objects.create(
+            conversation=conversation, role="user", content=user_content
+        )
+        ChatMessage.objects.create(
+            conversation=conversation, role="assistant", content=assistant_content
+        )
+
+    @staticmethod
+    def _replace_last_assistant(conversation, assistant_content):
+        last_msg = conversation.messages.order_by("-created_at").first()
+        if last_msg and last_msg.role == "assistant":
+            last_msg.delete()
+        ChatMessage.objects.create(
+            conversation=conversation, role="assistant", content=assistant_content
+        )
 
     def post(self, request):
         serializer = ChatRequestSerializer(data=request.data)
@@ -193,14 +220,51 @@ class GroqPoweredChatView(APIView):
         conversation_id = validated.get("conversation_id")
         conversation = None
         user_content = ""
+        retry_last = validated.get("retry_last", False)
 
-        if validated.get("message"):
+        if retry_last:
+            try:
+                conversation = Conversation.objects.get(
+                    public_id=conversation_id, user=request.user
+                )
+            except Conversation.DoesNotExist:
+                return Response(
+                    {"detail": "Conversation not found"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            convo_messages = list(conversation.messages.all())
+            if len(convo_messages) < 2:
+                return Response(
+                    {"detail": "Not enough messages to retry."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if convo_messages[-1].role != "assistant" or convo_messages[-2].role != "user":
+                return Response(
+                    {"detail": "Retry requires the latest pair to be user then assistant."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            user_content = convo_messages[-2].content
+            prior_messages = convo_messages[:-1]
+
+            api_messages = [{"role": "system", "content": SYSTEM_INSTRUCTION}]
+            if conversation.summary:
+                api_messages.append({
+                    "role": "system",
+                    "content": f"Summary of earlier conversation:\n{conversation.summary}",
+                })
+            recent = prior_messages[-10:]
+            for msg in recent:
+                api_messages.append({"role": msg.role, "content": msg.content})
+
+        elif validated.get("message"):
             user_content = validated["message"]
 
             if conversation_id:
                 try:
                     conversation = Conversation.objects.get(
-                        id=conversation_id, user=request.user
+                        public_id=conversation_id, user=request.user
                     )
                 except Conversation.DoesNotExist:
                     return Response(
@@ -210,11 +274,11 @@ class GroqPoweredChatView(APIView):
 
             if conversation:
                 api_messages = build_context(
-                    conversation, NO_EMOJI_INSTRUCTION, user_content
+                    conversation, SYSTEM_INSTRUCTION, user_content
                 )
             else:
                 api_messages = [
-                    {"role": "system", "content": NO_EMOJI_INSTRUCTION},
+                    {"role": "system", "content": SYSTEM_INSTRUCTION},
                     {"role": "user", "content": user_content},
                 ]
         elif validated.get("messages"):
@@ -222,7 +286,7 @@ class GroqPoweredChatView(APIView):
                 validated["messages"][-1]["content"] if validated["messages"] else ""
             )
             api_messages = [
-                {"role": "system", "content": NO_EMOJI_INSTRUCTION}
+                {"role": "system", "content": SYSTEM_INSTRUCTION}
             ] + validated["messages"]
         else:
             return Response(
@@ -245,6 +309,108 @@ class GroqPoweredChatView(APIView):
         }
 
         try:
+            is_stream = validated.get("stream", False)
+
+            if is_stream:
+                created_new = conversation is None
+                if conversation is None:
+                    conversation = Conversation.objects.create(
+                        user=request.user, title="New Chat", model=model
+                    )
+
+                def stream_generator():
+                    full_text = ""
+                    error_message = None
+                    try:
+                        stream_response = requests.post(
+                            GROQ_API_URL,
+                            headers=headers,
+                            json={**payload, "stream": True},
+                            timeout=60,
+                            stream=True,
+                        )
+                        if stream_response.status_code != 200:
+                            logger.error(
+                                "Groq streaming error: %s - %s",
+                                stream_response.status_code,
+                                stream_response.text,
+                            )
+                            error_payload = {
+                                "type": "error",
+                                "detail": "Groq API error",
+                                "error": stream_response.text,
+                            }
+                            yield json.dumps(error_payload) + "\n"
+                            return
+
+                        for raw_line in stream_response.iter_lines(decode_unicode=False):
+                            if not raw_line:
+                                continue
+                            line = raw_line.decode("utf-8", errors="replace").strip()
+                            if not line.startswith("data: "):
+                                continue
+                            data_part = line[6:]
+                            if data_part == "[DONE]":
+                                break
+                            try:
+                                chunk = json.loads(data_part)
+                            except json.JSONDecodeError:
+                                continue
+                            delta = (
+                                chunk.get("choices", [{}])[0]
+                                .get("delta", {})
+                                .get("content", "")
+                            )
+                            if delta:
+                                full_text += delta
+                                yield json.dumps({"type": "chunk", "content": delta}) + "\n"
+                    except requests.RequestException as exc:
+                        logger.exception("Error streaming from Groq API")
+                        error_message = str(exc)
+
+                    if error_message:
+                        yield json.dumps(
+                            {
+                                "type": "error",
+                                "detail": f"Error communicating with Groq API: {error_message}",
+                            }
+                        ) + "\n"
+                        return
+
+                    cleaned = clean_response(full_text)
+                    if retry_last:
+                        self._replace_last_assistant(conversation, cleaned)
+                    else:
+                        self._persist_messages(conversation, user_content, cleaned)
+
+                    if created_new:
+                        conversation.title = _generate_title(user_content, cleaned)
+                    conversation.save()
+                    maybe_summarize(conversation)
+
+                    logging_service(
+                        "INFO",
+                        "Groq Chat (Streaming)",
+                        f"Model: {model}, Conversation: {conversation.id}",
+                    )
+
+                    done_payload = {
+                        "type": "done",
+                        "response": cleaned,
+                        "model": model,
+                        "conversation_id": conversation.public_id,
+                        "title": conversation.title,
+                    }
+                    yield json.dumps(done_payload) + "\n"
+
+                response = StreamingHttpResponse(
+                    stream_generator(),
+                    content_type="application/x-ndjson",
+                )
+                response["Cache-Control"] = "no-cache"
+                response["X-Accel-Buffering"] = "no"
+                return response
+
             response = requests.post(
                 GROQ_API_URL, headers=headers, json=payload, timeout=30
             )
@@ -267,12 +433,10 @@ class GroqPoweredChatView(APIView):
                     user=request.user, title="New Chat", model=model
                 )
 
-            ChatMessage.objects.create(
-                conversation=conversation, role="user", content=user_content
-            )
-            ChatMessage.objects.create(
-                conversation=conversation, role="assistant", content=cleaned
-            )
+            if retry_last:
+                self._replace_last_assistant(conversation, cleaned)
+            else:
+                self._persist_messages(conversation, user_content, cleaned)
 
             if is_new:
                 conversation.title = _generate_title(user_content, cleaned)
@@ -287,7 +451,7 @@ class GroqPoweredChatView(APIView):
                 {
                     "response": cleaned,
                     "model": model,
-                    "conversation_id": conversation.id,
+                    "conversation_id": conversation.public_id,
                     "title": conversation.title,
                 },
                 status=status.HTTP_200_OK,

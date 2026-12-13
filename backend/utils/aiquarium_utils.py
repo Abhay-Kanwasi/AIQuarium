@@ -27,6 +27,27 @@ _EMOJI_RE = re.compile(
 )
 
 
+def _normalize_code_fences(text: str) -> str:
+    """
+    Normalize malformed markdown code fences from model output.
+    Handles patterns like: ```python some code... by inserting a newline.
+    """
+    normalized = text
+
+    # Ensure a newline immediately follows ```lang
+    normalized = re.sub(
+        r"```([a-zA-Z0-9_+-]+)[ \t]+([^\n])",
+        r"```\1\n\2",
+        normalized,
+    )
+
+    # If an opening fence exists without a closing fence, close it.
+    if normalized.count("```") % 2 == 1:
+        normalized = normalized.rstrip() + "\n```"
+
+    return normalized
+
+
 def clean_response(response_text: str) -> str:
     logger.debug(f'response {response_text}')
     cleaned = response_text
@@ -35,6 +56,7 @@ def clean_response(response_text: str) -> str:
     cleaned = html.unescape(cleaned)
     cleaned = re.sub(r"^\*{3,}$", "", cleaned, flags=re.MULTILINE)
     cleaned = _EMOJI_RE.sub("", cleaned)
+    cleaned = _normalize_code_fences(cleaned)
     return cleaned.strip()
 
 

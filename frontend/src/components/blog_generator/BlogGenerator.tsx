@@ -25,6 +25,7 @@ import { ContentCopy, Save, Refresh, Article, ArrowUpward } from '@mui/icons-mat
 import ThemedLayout from '../layout/ThemedLayout';
 import MarkdownContent from '../common/MarkdownContent';
 import axiosService, { getBaseURL } from '../../helpers/axios';
+import { useThemeMode } from '../../context/ThemeContext';
 
 interface BlogResponse {
   content: string;
@@ -54,6 +55,7 @@ const topicSuggestions = [
 ];
 
 const BlogGenerator: React.FC = () => {
+  const { mode } = useThemeMode();
   const [topic, setTopic] = useState('');
   const [generatedTopic, setGeneratedTopic] = useState('');
   const [tone, setTone] = useState('formal');
@@ -119,9 +121,9 @@ const BlogGenerator: React.FC = () => {
   };
 
   const glassPanel = {
-    background: 'rgba(18, 18, 42, 0.5)',
+    background: mode === 'dark' ? 'rgba(18, 18, 42, 0.5)' : 'rgba(255, 255, 255, 0.75)',
     backdropFilter: 'blur(12px)',
-    border: '1px solid rgba(99, 102, 241, 0.1)',
+    border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.1' : '0.18'})`,
     borderRadius: 3,
   };
 

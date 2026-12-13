@@ -25,14 +25,21 @@ class MessageSerializer(serializers.Serializer):
 
 class ChatRequestSerializer(serializers.Serializer):
     messages = MessageSerializer(many=True, required=False)
-    conversation_id = serializers.IntegerField(required=False, allow_null=True)
-    message = serializers.CharField(required=False)
+    conversation_id = serializers.CharField(required=False, allow_null=True)
+    message = serializers.CharField(required=False, allow_blank=True)
+    retry_last = serializers.BooleanField(default=False)
     model = serializers.CharField(default="llama-3.1-8b-instant")
     temperature = serializers.FloatField(default=0.7)
     max_tokens = serializers.IntegerField(default=800)
     stream = serializers.BooleanField(default=False)
 
     def validate(self, data):
+        if data.get("retry_last"):
+            if not data.get("conversation_id"):
+                raise serializers.ValidationError(
+                    "'conversation_id' is required when 'retry_last' is true."
+                )
+            return data
         if not data.get("message") and not data.get("messages"):
             raise serializers.ValidationError(
                 "Either 'message' or 'messages' must be provided."
@@ -52,7 +59,7 @@ class ConversationListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Conversation
-        fields = ["id", "title", "model", "created_at", "updated_at", "message_count"]
+        fields = ["id", "public_id", "title", "model", "created_at", "updated_at", "message_count"]
 
     def get_message_count(self, obj):
         return obj.messages.count()
@@ -63,4 +70,4 @@ class ConversationDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Conversation
-        fields = ["id", "title", "model", "created_at", "updated_at", "messages"]
+        fields = ["id", "public_id", "title", "model", "created_at", "updated_at", "messages"]

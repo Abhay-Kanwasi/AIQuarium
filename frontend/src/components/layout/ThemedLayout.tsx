@@ -3,6 +3,7 @@ import { Box, Container, Typography } from '@mui/material';
 import { ArrowBackIosNew } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import HeaderBar from '../header/Header';
+import { useThemeMode } from '../../context/ThemeContext';
 
 interface ThemedLayoutProps {
   children: ReactNode;
@@ -18,6 +19,7 @@ const ThemedLayout: React.FC<ThemedLayoutProps> = ({
   backTo,
 }) => {
   const navigate = useNavigate();
+  const { mode } = useThemeMode();
   const locked = maxWidth === false || noPadding;
 
   const backBar = backTo ? (
@@ -34,7 +36,7 @@ const ThemedLayout: React.FC<ThemedLayoutProps> = ({
         mb: 1.5,
         color: '#64748b',
         transition: 'color 0.15s',
-        '&:hover': { color: '#a5b4fc' },
+        '&:hover': { color: mode === 'dark' ? '#a5b4fc' : '#6366f1' },
         width: 'fit-content',
       }}
     >

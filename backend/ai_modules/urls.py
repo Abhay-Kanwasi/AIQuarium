@@ -24,7 +24,7 @@ urlpatterns = [
 
     # conversation history
     path('conversations/', ConversationListCreateView.as_view(), name='conversation-list'),
-    path('conversations/<int:pk>/', ConversationDetailView.as_view(), name='conversation-detail'),
+    path('conversations/<str:public_id>/', ConversationDetailView.as_view(), name='conversation-detail'),
 
     # linux script generator
     path('linux-script-generator/', include('ai_modules.linux_script_generator.urls')),

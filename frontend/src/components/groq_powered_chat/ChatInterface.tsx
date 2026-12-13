@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Box,
   Button,
@@ -30,10 +30,13 @@ import {
   DeleteOutline,
   Menu as MenuIcon,
   PersonOutline,
+  Replay,
   Send,
+  Share,
   Settings,
   SmartToy,
 } from '@mui/icons-material';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import ThemedLayout from '../layout/ThemedLayout';
 import MarkdownContent from '../common/MarkdownContent';
@@ -49,7 +52,8 @@ interface Message {
 }
 
 interface Conversation {
-  id: number;
+  id?: number;
+  public_id: string;
   title: string;
   model: string;
   created_at: string;
@@ -86,6 +90,7 @@ const SUGGESTIONS = [
   'Compare REST vs GraphQL APIs',
   'How does backpropagation work?',
 ];
+const ACTIVE_CONVERSATION_KEY = 'groq_active_conversation_id';
 
 /* ── helpers ────────────────────────────────────────────────── */
 
@@ -109,14 +114,20 @@ function relativeTime(dateStr: string): string {
 const ChatInterface: React.FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { conversationId } = useParams<{ conversationId?: string }>();
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [activeId, setActiveId] = useState<number | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [copySnack, setCopySnack] = useState(false);
+  const [snack, setSnack] = useState<{ open: boolean; message: string }>({
+    open: false,
+    message: '',
+  });
 
   const [models, setModels] = useState<ModelOption[]>([]);
   const [selectedModel, setSelectedModel] = useState('');
@@ -131,7 +142,7 @@ const ChatInterface: React.FC = () => {
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const streamTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasRestoredConversationRef = useRef(false);
 
   const busy = loading || streamingText !== null;
 
@@ -148,14 +159,23 @@ const ChatInterface: React.FC = () => {
     }
   }, []);
 
+  const setActiveConversation = useCallback((id: string | null) => {
+    setActiveId(id);
+    const targetPath = id === null ? '/ai/groq-powered-chat' : `/ai/groq-powered-chat/${id}`;
+    if (location.pathname !== targetPath) {
+      navigate(targetPath, { replace: true });
+    }
+    if (id === null) {
+      localStorage.removeItem(ACTIVE_CONVERSATION_KEY);
+      return;
+    }
+    localStorage.setItem(ACTIVE_CONVERSATION_KEY, String(id));
+  }, [location.pathname, navigate]);
+
   const loadConversation = useCallback(
-    async (id: number) => {
-      if (streamTimerRef.current) {
-        clearTimeout(streamTimerRef.current);
-        streamTimerRef.current = null;
-      }
+    async (id: string) => {
       setStreamingText(null);
-      setActiveId(id);
+      setActiveConversation(id);
       setMessages([]);
       try {
         const resp = await axiosService.get<ConversationDetail>(
@@ -168,7 +188,7 @@ const ChatInterface: React.FC = () => {
       }
       if (isMobile) setSidebarOpen(false);
     },
-    [isMobile],
+    [isMobile, setActiveConversation],
   );
 
   useEffect(() => {
@@ -184,10 +204,56 @@ const ChatInterface: React.FC = () => {
   }, [fetchConversations]);
 
   useEffect(() => {
-    return () => {
-      if (streamTimerRef.current) clearTimeout(streamTimerRef.current);
-    };
-  }, []);
+    if (convoLoading) return;
+
+    const parsedParamId = conversationId || null;
+    if (conversationId) {
+      if (!parsedParamId) {
+        setError('Invalid conversation id in URL.');
+        setStreamingText(null);
+        setActiveConversation(null);
+        setMessages([]);
+        return;
+      }
+      const exists = conversations.some((c) => c.public_id === parsedParamId);
+      if (!exists) {
+        setError('Conversation not found.');
+        setStreamingText(null);
+        setActiveConversation(null);
+        setMessages([]);
+        return;
+      }
+      if (activeId !== parsedParamId) {
+        loadConversation(parsedParamId);
+      }
+      return;
+    }
+
+    if (hasRestoredConversationRef.current) return;
+    hasRestoredConversationRef.current = true;
+    const raw = localStorage.getItem(ACTIVE_CONVERSATION_KEY);
+    if (!raw) return;
+    const storedId = raw;
+    if (!storedId) {
+      localStorage.removeItem(ACTIVE_CONVERSATION_KEY);
+      return;
+    }
+    const exists = conversations.some((c) => c.public_id === storedId);
+    if (exists) {
+      loadConversation(storedId);
+      return;
+    }
+    localStorage.removeItem(ACTIVE_CONVERSATION_KEY);
+  }, [activeId, conversationId, conversations, convoLoading, loadConversation]);
+
+  useEffect(() => {
+    if (!activeId) return;
+    const stillExists = conversations.some((c) => c.public_id === activeId);
+    if (!stillExists && !convoLoading) {
+      setActiveConversation(null);
+      setMessages([]);
+    }
+  }, [activeId, conversations, convoLoading, setActiveConversation]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -196,19 +262,15 @@ const ChatInterface: React.FC = () => {
   /* ── actions ───────────────────────────────────────────── */
 
   const startNewChat = () => {
-    if (streamTimerRef.current) {
-      clearTimeout(streamTimerRef.current);
-      streamTimerRef.current = null;
-    }
     setStreamingText(null);
-    setActiveId(null);
+    setActiveConversation(null);
     setMessages([]);
     setError('');
     inputRef.current?.focus();
     if (isMobile) setSidebarOpen(false);
   };
 
-  const deleteConversation = async (id: number, e: React.MouseEvent) => {
+  const deleteConversation = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
       await axiosService.delete(`${getBaseURL()}/ai/conversations/${id}/`);
@@ -219,28 +281,120 @@ const ChatInterface: React.FC = () => {
     }
   };
 
-  const streamResponse = (fullText: string) => {
-    const sentences = fullText.split(/(?<=[.!?\n])\s+/);
-    let shown = 0;
+  const getAccessToken = () => {
+    try {
+      const auth = JSON.parse(localStorage.getItem('auth') || 'null');
+      return auth?.access || '';
+    } catch {
+      return '';
+    }
+  };
+
+  const streamResponse = async (
+    text: string,
+    modelValue: string,
+    tempValue: number,
+    maxTokenValue: number,
+    options?: { conversationId?: string | null; retryLast?: boolean },
+  ) => {
+    const token = getAccessToken();
+    const isRetry = Boolean(options?.retryLast);
+    const requestBody: Record<string, unknown> = {
+        conversation_id: options?.conversationId ?? activeId,
+      retry_last: isRetry,
+      model: modelValue,
+      temperature: tempValue,
+      max_tokens: maxTokenValue,
+      stream: true,
+    };
+    if (!isRetry) {
+      requestBody.message = text;
+    }
+
+    const response = await fetch(`${getBaseURL()}/ai/groq_powered_chat/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok || !response.body) {
+      const errText = await response.text();
+      try {
+        const parsed = JSON.parse(errText);
+        const detail = parsed?.detail || parsed?.message || parsed?.error || errText;
+        throw new Error(detail || 'Streaming response failed');
+      } catch {
+        throw new Error(errText || 'Streaming response failed');
+      }
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let finalText = '';
+    let firstChunkSeen = false;
 
     setStreamingText('');
 
-    const tick = () => {
-      shown += 1;
-      if (shown >= sentences.length) {
-        setStreamingText(null);
-        setMessages((prev) => [
-          ...prev,
-          { role: 'assistant', content: fullText, created_at: new Date().toISOString() },
-        ]);
-        fetchConversations();
-        return;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        let payload: any;
+        try {
+          payload = JSON.parse(line);
+        } catch {
+          continue;
+        }
+
+        if (payload.type === 'chunk' && typeof payload.content === 'string') {
+          if (!firstChunkSeen) {
+            setLoading(false);
+            firstChunkSeen = true;
+          }
+          finalText += payload.content;
+          setStreamingText((prev) => `${prev || ''}${payload.content}`);
+        } else if (payload.type === 'done') {
+          if (payload.conversation_id) setActiveConversation(payload.conversation_id);
+          const assistantText =
+            typeof payload.response === 'string' && payload.response.length > 0
+              ? payload.response
+              : finalText;
+
+          setStreamingText(null);
+          setMessages((prev) => [
+            ...prev,
+            { role: 'assistant', content: assistantText, created_at: new Date().toISOString() },
+          ]);
+          fetchConversations();
+          return;
+        } else if (payload.type === 'error') {
+          throw new Error(payload.detail || payload.error || 'Streaming failed');
+        }
       }
-      setStreamingText(sentences.slice(0, shown).join(' '));
-      const delay = Math.min(60 + sentences[shown - 1].length * 1.2, 180);
-      streamTimerRef.current = setTimeout(tick, delay);
-    };
-    tick();
+    }
+
+    if (finalText) {
+      setStreamingText(null);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: finalText, created_at: new Date().toISOString() },
+      ]);
+      fetchConversations();
+      return;
+    }
+
+    throw new Error('No response from model');
   };
 
   const sendMessage = async (overrideText?: string) => {
@@ -258,22 +412,11 @@ const ChatInterface: React.FC = () => {
     setError('');
 
     try {
-      const resp = await axiosService.post(`${getBaseURL()}/ai/groq_powered_chat/`, {
-        conversation_id: activeId,
-        message: text,
-        model: selectedModel,
-        temperature,
-        max_tokens: maxTokens,
-      });
-
-      if (!activeId && resp.data.conversation_id) {
-        setActiveId(resp.data.conversation_id);
-      }
-
+      await streamResponse(text, selectedModel, temperature, maxTokens);
       setLoading(false);
-      streamResponse(resp.data.response);
-    } catch {
-      setError('Failed to get a response. Please try again.');
+    } catch (e: any) {
+      setError(e?.message || 'Failed to get a response. Please try again.');
+      setStreamingText(null);
       setLoading(false);
     }
   };
@@ -285,9 +428,61 @@ const ChatInterface: React.FC = () => {
     }
   };
 
-  const copyText = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopySnack(true);
+  const showSnack = (message: string) => setSnack({ open: true, message });
+
+  const copyText = async (text: string) => {
+    await navigator.clipboard.writeText(text);
+    showSnack('Copied to clipboard');
+  };
+
+  const shareText = async (text: string) => {
+    try {
+      const payload = {
+        title: 'Groq Chat Response',
+        text,
+      };
+      if (navigator.share) {
+        await navigator.share(payload);
+        showSnack('Shared successfully');
+      } else {
+        await navigator.clipboard.writeText(text);
+        showSnack('Share not supported, copied instead');
+      }
+    } catch {
+      showSnack('Share cancelled');
+    }
+  };
+
+  const latestAssistantIndex = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === 'assistant') return i;
+    }
+    return -1;
+  }, [messages]);
+
+  const tryAgain = async () => {
+    if (!activeId || busy || latestAssistantIndex < 0) return;
+    const previousAssistant = messages[latestAssistantIndex];
+    setMessages((prev) => prev.filter((_, idx) => idx !== latestAssistantIndex));
+    setLoading(true);
+    setError('');
+    try {
+      await streamResponse('', selectedModel, temperature, maxTokens, {
+        conversationId: activeId,
+        retryLast: true,
+      });
+      setLoading(false);
+      showSnack('Regenerated response');
+    } catch (e: any) {
+      setMessages((prev) => {
+        const next = [...prev];
+        next.splice(latestAssistantIndex, 0, previousAssistant);
+        return next;
+      });
+      setError(e?.message || 'Failed to regenerate response. Please try again.');
+      setStreamingText(null);
+      setLoading(false);
+    }
   };
 
   /* ── sidebar ───────────────────────────────────────────── */
@@ -347,9 +542,9 @@ const ChatInterface: React.FC = () => {
         ) : (
           conversations.map((c) => (
             <ListItemButton
-              key={c.id}
-              selected={activeId === c.id}
-              onClick={() => loadConversation(c.id)}
+              key={c.public_id}
+              selected={activeId === c.public_id}
+              onClick={() => loadConversation(c.public_id)}
               sx={{
                 borderRadius: 1.5,
                 mb: 0.25,
@@ -369,8 +564,8 @@ const ChatInterface: React.FC = () => {
                 primaryTypographyProps={{
                   noWrap: true,
                   fontSize: '0.84rem',
-                  fontWeight: activeId === c.id ? 600 : 400,
-                  color: activeId === c.id ? '#e2e8f0' : '#94a3b8',
+                  fontWeight: activeId === c.public_id ? 600 : 400,
+                  color: activeId === c.public_id ? '#e2e8f0' : '#94a3b8',
                 }}
                 secondaryTypographyProps={{
                   fontSize: '0.7rem',
@@ -380,7 +575,7 @@ const ChatInterface: React.FC = () => {
               <IconButton
                 className="delete-btn"
                 size="small"
-                onClick={(e) => deleteConversation(c.id, e)}
+                onClick={(e) => deleteConversation(c.public_id, e)}
                 sx={{
                   opacity: 0,
                   transition: 'opacity 0.15s',
@@ -404,6 +599,7 @@ const ChatInterface: React.FC = () => {
     role: 'user' | 'assistant',
     content: string,
     key: string | number,
+    isLatestAssistant: boolean,
   ) => (
     <Box
       key={key}
@@ -467,7 +663,7 @@ const ChatInterface: React.FC = () => {
         {role === 'assistant' && (
           <Box
             className="msg-actions"
-            sx={{ mt: 0.5, opacity: 0, transition: 'opacity 0.15s' }}
+            sx={{ mt: 0.5, opacity: 0, transition: 'opacity 0.15s', display: 'flex', gap: 0.5 }}
           >
             <Tooltip title="Copy">
               <IconButton
@@ -478,6 +674,27 @@ const ChatInterface: React.FC = () => {
                 <ContentCopy sx={{ fontSize: 14 }} />
               </IconButton>
             </Tooltip>
+            <Tooltip title="Share">
+              <IconButton
+                size="small"
+                onClick={() => shareText(content)}
+                sx={{ color: '#475569', '&:hover': { color: '#a5b4fc' } }}
+              >
+                <Share sx={{ fontSize: 14 }} />
+              </IconButton>
+            </Tooltip>
+            {isLatestAssistant && (
+              <Tooltip title="Try again">
+                <IconButton
+                  size="small"
+                  onClick={tryAgain}
+                  disabled={busy || !activeId}
+                  sx={{ color: '#475569', '&:hover': { color: '#a5b4fc' } }}
+                >
+                  <Replay sx={{ fontSize: 14 }} />
+                </IconButton>
+              </Tooltip>
+            )}
           </Box>
         )}
       </Box>
@@ -709,10 +926,12 @@ const ChatInterface: React.FC = () => {
           ) : (
             <Box sx={{ flex: 1, overflow: 'auto', px: { xs: 1.5, sm: 2 }, py: 2 }}>
               <Box sx={{ maxWidth: 780, mx: 'auto' }}>
-                {messages.map((msg, i) => renderBubble(msg.role, msg.content, i))}
+                {messages.map((msg, i) =>
+                  renderBubble(msg.role, msg.content, i, msg.role === 'assistant' && i === latestAssistantIndex),
+                )}
 
                 {/* Streaming bubble */}
-                {streamingText !== null && renderBubble('assistant', streamingText, 'streaming')}
+                {streamingText !== null && renderBubble('assistant', streamingText, 'streaming', false)}
 
                 {/* Typing indicator while waiting for API */}
                 {loading && (
@@ -846,9 +1065,13 @@ const ChatInterface: React.FC = () => {
         </Box>
       </Box>
 
-      <Snackbar open={copySnack} autoHideDuration={2000} onClose={() => setCopySnack(false)}>
+      <Snackbar
+        open={snack.open}
+        autoHideDuration={2200}
+        onClose={() => setSnack((prev) => ({ ...prev, open: false }))}
+      >
         <Alert severity="success" variant="filled">
-          Copied to clipboard
+          {snack.message}
         </Alert>
       </Snackbar>
     </ThemedLayout>

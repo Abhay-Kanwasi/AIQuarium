@@ -7,12 +7,14 @@ import {
   Grid,
   Toolbar,
   Typography,
+  IconButton,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { AutoAwesome, ArrowForward } from '@mui/icons-material';
+import { AutoAwesome, ArrowForward, LightMode, DarkMode } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { CARD_BUTTON, FOOTER_SUBHEADING } from '../../constants/CardMessages';
+import { useThemeMode } from '../../context/ThemeContext';
 
 /* ── Scroll-triggered fade ── */
 function FadeIn({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
@@ -204,7 +206,7 @@ function NodeGraph() {
             px: 1.5, py: 0.75,
             borderRadius: 2,
             border: `1px solid ${n.color}25`,
-            background: `rgba(6,6,15,0.8)`,
+            background: mode === 'dark' ? 'rgba(6,6,15,0.8)' : 'rgba(255,255,255,0.85)',
             backdropFilter: 'blur(8px)',
             fontFamily: '"JetBrains Mono", monospace',
             fontSize: '0.78rem',
@@ -232,6 +234,7 @@ function NodeGraph() {
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const theme = useTheme();
+  const { mode, toggleMode } = useThemeMode();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const auth = (() => {
@@ -297,17 +300,33 @@ const LandingPage: React.FC = () => {
 
       <Box sx={{ position: 'relative', zIndex: 1 }}>
         {/* ── Navbar ── */}
-        <AppBar position="sticky" elevation={0} sx={{ background: 'rgba(6, 6, 15, 0.75)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(99, 102, 241, 0.08)' }}>
+        <AppBar position="sticky" elevation={0} sx={{ 
+          background: mode === 'dark' ? 'rgba(6, 6, 15, 0.75)' : 'rgba(248, 250, 252, 0.85)', 
+          backdropFilter: 'blur(16px)', 
+          borderBottom: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.08' : '0.15'})` 
+        }}>
           <Container maxWidth="lg">
             <Toolbar disableGutters sx={{ minHeight: { xs: 56, sm: 64 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => navigate('/')}>
                 <AutoAwesome sx={{ mr: 0.75, fontSize: 20, color: '#a855f7' }} />
-                <Typography sx={{ fontFamily: '"JetBrains Mono", monospace', fontWeight: 700, fontSize: { xs: '1rem', sm: '1.1rem' }, color: '#f1f5f9' }}>
+                <Typography sx={{ 
+                  fontFamily: '"JetBrains Mono", monospace', 
+                  fontWeight: 700, 
+                  fontSize: { xs: '1rem', sm: '1.1rem' }, 
+                  color: mode === 'dark' ? '#f1f5f9' : '#0f172a' 
+                }}>
                   AIQuarium
                 </Typography>
               </Box>
               <Box sx={{ flexGrow: 1 }} />
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                <IconButton
+                  onClick={toggleMode}
+                  size="small"
+                  sx={{ color: mode === 'dark' ? '#94a3b8' : '#64748b' }}
+                >
+                  {mode === 'dark' ? <LightMode fontSize="small" /> : <DarkMode fontSize="small" />}
+                </IconButton>
                 {isLoggedIn ? (
                   <Button
                     variant="outlined"
@@ -324,7 +343,16 @@ const LandingPage: React.FC = () => {
                     Dashboard
                   </Button>
                 ) : (<>
-                <Button size="small" onClick={() => navigate('/login')} sx={{ color: '#64748b', fontFamily: '"JetBrains Mono", monospace', fontSize: '0.8rem', '&:hover': { color: '#f1f5f9' } }}>
+                <Button 
+                  size="small" 
+                  onClick={() => navigate('/login')} 
+                  sx={{ 
+                    color: '#64748b', 
+                    fontFamily: '"JetBrains Mono", monospace', 
+                    fontSize: '0.8rem', 
+                    '&:hover': { color: mode === 'dark' ? '#f1f5f9' : '#0f172a' } 
+                  }}
+                >
                   {CARD_BUTTON.SIGN_IN}
                 </Button>
                 <Button variant="outlined" size="small" onClick={() => navigate('/register')} sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '0.8rem', px: 2, borderColor: 'rgba(99,102,241,0.3)', '&:hover': { borderColor: '#6366f1' } }}>
@@ -350,7 +378,7 @@ const LandingPage: React.FC = () => {
                       fontSize: { xs: '2rem', sm: '2.8rem', md: '3.4rem' },
                       lineHeight: 1.1,
                       letterSpacing: '-0.03em',
-                      color: '#f1f5f9',
+                      color: mode === 'dark' ? '#f1f5f9' : '#0f172a',
                     }}
                   >
                     Where I build<br />
@@ -416,7 +444,7 @@ const LandingPage: React.FC = () => {
                   <Typography sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '0.75rem', fontWeight: 600, color: '#475569', letterSpacing: '0.15em', textTransform: 'uppercase', mb: 0.5 }}>
                     experiments
                   </Typography>
-                  <Typography variant={isMobile ? 'h5' : 'h4'} fontWeight={700} sx={{ color: '#f1f5f9' }}>
+                  <Typography variant={isMobile ? 'h5' : 'h4'} fontWeight={700} sx={{ color: mode === 'dark' ? '#f1f5f9' : '#0f172a' }}>
                     {experiments.length} projects live
                   </Typography>
                 </Box>
@@ -438,13 +466,13 @@ const LandingPage: React.FC = () => {
                       sx={{
                         p: { xs: 2, sm: 2.5 },
                         borderRadius: 2.5,
-                        border: '1px solid rgba(99, 102, 241, 0.08)',
-                        background: 'rgba(6, 6, 15, 0.6)',
+                        border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.08' : '0.15'})`,
+                        background: mode === 'dark' ? 'rgba(6, 6, 15, 0.6)' : 'rgba(255, 255, 255, 0.75)',
                         cursor: 'pointer',
                         transition: 'all 0.3s',
                         '&:hover': {
                           borderColor: 'rgba(168, 85, 247, 0.3)',
-                          background: 'rgba(18, 18, 42, 0.5)',
+                          background: mode === 'dark' ? 'rgba(18, 18, 42, 0.5)' : 'rgba(255, 255, 255, 0.9)',
                           transform: 'translateY(-2px)',
                           boxShadow: '0 8px 30px rgba(99, 102, 241, 0.08)',
                         },
@@ -452,7 +480,12 @@ const LandingPage: React.FC = () => {
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                        <Typography sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '0.85rem', fontWeight: 600, color: '#f1f5f9' }}>
+                        <Typography sx={{ 
+                          fontFamily: '"JetBrains Mono", monospace', 
+                          fontSize: '0.85rem', 
+                          fontWeight: 600, 
+                          color: mode === 'dark' ? '#f1f5f9' : '#0f172a' 
+                        }}>
                           {exp.name}
                         </Typography>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
@@ -473,7 +506,12 @@ const LandingPage: React.FC = () => {
                           </Typography>
                         </Box>
                       </Box>
-                      <Typography variant="body2" sx={{ color: '#94a3b8', lineHeight: 1.5, mb: 1.5, fontSize: { xs: '0.82rem', sm: '0.85rem' } }}>
+                      <Typography variant="body2" sx={{ 
+                        color: mode === 'dark' ? '#94a3b8' : '#64748b', 
+                        lineHeight: 1.5, 
+                        mb: 1.5, 
+                        fontSize: { xs: '0.82rem', sm: '0.85rem' } 
+                      }}>
                         {exp.desc}
                       </Typography>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5 }}>
@@ -516,8 +554,8 @@ const LandingPage: React.FC = () => {
                 sx={{
                   p: { xs: 2.5, sm: 3 },
                   borderRadius: 3,
-                  border: '1px solid rgba(99, 102, 241, 0.08)',
-                  background: 'rgba(6, 6, 15, 0.5)',
+                  border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.08' : '0.15'})`,
+                  background: mode === 'dark' ? 'rgba(6, 6, 15, 0.5)' : 'rgba(255, 255, 255, 0.75)',
                 }}
               >
                 <Typography sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '0.75rem', fontWeight: 600, color: '#475569', letterSpacing: '0.15em', textTransform: 'uppercase', mb: 2 }}>
@@ -541,10 +579,10 @@ const LandingPage: React.FC = () => {
           <Container maxWidth="sm">
             <FadeIn>
               <Box sx={{ textAlign: 'center' }}>
-                <Typography variant={isMobile ? 'h5' : 'h4'} fontWeight={700} gutterBottom sx={{ color: '#f1f5f9' }}>
+                <Typography variant={isMobile ? 'h5' : 'h4'} fontWeight={700} gutterBottom sx={{ color: mode === 'dark' ? '#f1f5f9' : '#0f172a' }}>
                   Real APIs. Real models.
                 </Typography>
-                <Typography sx={{ mb: 3, color: '#475569', fontSize: { xs: '0.9rem', sm: '1rem' }, lineHeight: 1.6 }}>
+                <Typography sx={{ mb: 3, color: mode === 'dark' ? '#475569' : '#64748b', fontSize: { xs: '0.9rem', sm: '1rem' }, lineHeight: 1.6 }}>
                   Everything hits Groq, HuggingFace, and LangChain directly — no mocks.
                 </Typography>
                 <Button

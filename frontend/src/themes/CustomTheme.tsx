@@ -1,13 +1,15 @@
 import { createTheme, type ThemeOptions } from '@mui/material';
 
-const glassBackground = 'rgba(18, 18, 42, 0.6)';
-const glassBorder = '1px solid rgba(99, 102, 241, 0.12)';
-const glowShadow = '0 0 30px rgba(99, 102, 241, 0.15)';
+export type ThemeMode = 'light' | 'dark';
 
-export const createAppTheme = () => {
+export const createAppTheme = (mode: ThemeMode = 'dark') => {
+  const glassBackground = mode === 'dark' ? 'rgba(18, 18, 42, 0.6)' : 'rgba(255, 255, 255, 0.7)';
+  const glassBorder = '1px solid rgba(99, 102, 241, 0.12)';
+  const glowShadow = '0 0 30px rgba(99, 102, 241, 0.15)';
+
   const options: ThemeOptions = {
     palette: {
-      mode: 'dark',
+      mode,
       primary: {
         main: '#6366f1',
         light: '#818cf8',
@@ -19,13 +21,13 @@ export const createAppTheme = () => {
         dark: '#9333ea',
       },
       background: {
-        default: '#06060f',
-        paper: '#12122a',
+        default: mode === 'dark' ? '#06060f' : '#f8fafc',
+        paper: mode === 'dark' ? '#12122a' : '#ffffff',
       },
       text: {
-        primary: '#f1f5f9',
-        secondary: '#94a3b8',
-        disabled: '#475569',
+        primary: mode === 'dark' ? '#f1f5f9' : '#0f172a',
+        secondary: mode === 'dark' ? '#94a3b8' : '#475569',
+        disabled: mode === 'dark' ? '#475569' : '#94a3b8',
       },
       divider: 'rgba(99, 102, 241, 0.12)',
       error: { main: '#f87171' },
@@ -48,8 +50,8 @@ export const createAppTheme = () => {
       MuiCssBaseline: {
         styleOverrides: {
           body: {
-            backgroundColor: '#06060f',
-            color: '#f1f5f9',
+            backgroundColor: mode === 'dark' ? '#06060f' : '#f8fafc',
+            color: mode === 'dark' ? '#f1f5f9' : '#0f172a',
           },
         },
       },
@@ -147,7 +149,7 @@ export const createAppTheme = () => {
         styleOverrides: {
           paper: {
             borderRadius: 16,
-            background: 'rgba(18, 18, 42, 0.85)',
+            background: mode === 'dark' ? 'rgba(18, 18, 42, 0.85)' : 'rgba(255,255,255,0.95)',
             backdropFilter: 'blur(20px)',
             border: glassBorder,
           },
@@ -177,7 +179,7 @@ export const createAppTheme = () => {
             borderColor: 'rgba(99, 102, 241, 0.08)',
           },
           head: {
-            backgroundColor: 'rgba(18, 18, 42, 0.8)',
+            backgroundColor: mode === 'dark' ? 'rgba(18, 18, 42, 0.8)' : 'rgba(99, 102, 241, 0.08)',
             fontWeight: 600,
           },
         },

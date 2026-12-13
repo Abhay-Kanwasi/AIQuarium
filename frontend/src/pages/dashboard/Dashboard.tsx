@@ -30,9 +30,11 @@ import { Search, FilterList, Star, FavoriteBorder, Favorite, AutoAwesome, Termin
 import ThemedLayout from '../../components/layout/ThemedLayout';
 import axiosService, { getBaseURL } from '../../helpers/axios';
 import type { AITool } from '../../types';
+import { useThemeMode } from '../../context/ThemeContext';
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { mode } = useThemeMode();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<'all' | 'api_tool' | 'ml_project'>('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -125,13 +127,13 @@ const Dashboard: React.FC = () => {
           backdropFilter: 'blur(14px)',
         }}
       >
-        <Typography variant="overline" sx={{ color: '#a5b4fc', letterSpacing: '0.08em' }}>
+        <Typography variant="overline" sx={{ color: mode === 'dark' ? '#a5b4fc' : '#6366f1', letterSpacing: '0.08em' }}>
           Workspace Overview
         </Typography>
         <Typography variant="h4" fontWeight={800} className="gradient-text" sx={{ mb: 1 }}>
           Dashboard
         </Typography>
-        <Typography variant="body1" sx={{ color: '#cbd5e1', mb: 2 }}>
+        <Typography variant="body1" sx={{ color: mode === 'dark' ? '#cbd5e1' : '#475569', mb: 2 }}>
           Discover tools faster, track your favorites, and jump into work with fewer clicks.
         </Typography>
         <Grid container spacing={1.5}>
@@ -140,13 +142,13 @@ const Dashboard: React.FC = () => {
               elevation={0}
               sx={{
                 p: 1.5,
-                background: 'rgba(10, 14, 34, 0.62)',
-                border: '1px solid rgba(99, 102, 241, 0.2)',
+                background: mode === 'dark' ? 'rgba(10, 14, 34, 0.62)' : 'rgba(248, 250, 252, 0.9)',
+                border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.2' : '0.25'})`,
                 borderRadius: 2,
               }}
             >
-              <Typography variant="caption" sx={{ color: '#94a3b8' }}>Total Tools</Typography>
-              <Typography variant="h5" fontWeight={700} sx={{ color: '#f8fafc' }}>{stats.total}</Typography>
+              <Typography variant="caption" sx={{ color: mode === 'dark' ? '#94a3b8' : '#64748b' }}>Total Tools</Typography>
+              <Typography variant="h5" fontWeight={700} sx={{ color: mode === 'dark' ? '#f8fafc' : '#0f172a' }}>{stats.total}</Typography>
             </Paper>
           </Grid>
           <Grid item xs={12} sm={4}>
@@ -154,13 +156,13 @@ const Dashboard: React.FC = () => {
               elevation={0}
               sx={{
                 p: 1.5,
-                background: 'rgba(10, 14, 34, 0.62)',
-                border: '1px solid rgba(99, 102, 241, 0.2)',
+                background: mode === 'dark' ? 'rgba(10, 14, 34, 0.62)' : 'rgba(248, 250, 252, 0.9)',
+                border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.2' : '0.25'})`,
                 borderRadius: 2,
               }}
             >
-              <Typography variant="caption" sx={{ color: '#94a3b8' }}>Favorites</Typography>
-              <Typography variant="h5" fontWeight={700} sx={{ color: '#f8fafc' }}>{stats.favorites}</Typography>
+              <Typography variant="caption" sx={{ color: mode === 'dark' ? '#94a3b8' : '#64748b' }}>Favorites</Typography>
+              <Typography variant="h5" fontWeight={700} sx={{ color: mode === 'dark' ? '#f8fafc' : '#0f172a' }}>{stats.favorites}</Typography>
             </Paper>
           </Grid>
           <Grid item xs={12} sm={4}>
@@ -168,13 +170,13 @@ const Dashboard: React.FC = () => {
               elevation={0}
               sx={{
                 p: 1.5,
-                background: 'rgba(10, 14, 34, 0.62)',
-                border: '1px solid rgba(99, 102, 241, 0.2)',
+                background: mode === 'dark' ? 'rgba(10, 14, 34, 0.62)' : 'rgba(248, 250, 252, 0.9)',
+                border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.2' : '0.25'})`,
                 borderRadius: 2,
               }}
             >
-              <Typography variant="caption" sx={{ color: '#94a3b8' }}>Average Rating</Typography>
-              <Typography variant="h5" fontWeight={700} sx={{ color: '#f8fafc' }}>{stats.averageRating}</Typography>
+              <Typography variant="caption" sx={{ color: mode === 'dark' ? '#94a3b8' : '#64748b' }}>Average Rating</Typography>
+              <Typography variant="h5" fontWeight={700} sx={{ color: mode === 'dark' ? '#f8fafc' : '#0f172a' }}>{stats.averageRating}</Typography>
             </Paper>
           </Grid>
         </Grid>
@@ -185,8 +187,8 @@ const Dashboard: React.FC = () => {
         elevation={0}
         sx={{
           mb: 2,
-          background: 'rgba(18, 18, 42, 0.5)',
-          border: '1px solid rgba(99, 102, 241, 0.1)',
+          background: mode === 'dark' ? 'rgba(18, 18, 42, 0.5)' : 'rgba(255, 255, 255, 0.8)',
+          border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.1' : '0.15'})`,
           borderRadius: 2.5,
           overflow: 'hidden',
         }}
@@ -201,8 +203,8 @@ const Dashboard: React.FC = () => {
               fontFamily: '"JetBrains Mono", monospace',
               fontSize: '0.8rem',
               textTransform: 'none',
-              color: '#64748b',
-              '&.Mui-selected': { color: '#a5b4fc' },
+              color: mode === 'dark' ? '#64748b' : '#64748b',
+              '&.Mui-selected': { color: mode === 'dark' ? '#a5b4fc' : '#4f46e5' },
             },
             '& .MuiTabs-indicator': {
               background: 'linear-gradient(90deg, #6366f1, #a855f7)',
@@ -225,9 +227,9 @@ const Dashboard: React.FC = () => {
           flexDirection: { xs: 'column', md: 'row' },
           alignItems: 'center',
           gap: 2,
-          background: 'rgba(18, 18, 42, 0.6)',
+          background: mode === 'dark' ? 'rgba(18, 18, 42, 0.6)' : 'rgba(255, 255, 255, 0.75)',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(99, 102, 241, 0.12)',
+          border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.12' : '0.18'})`,
           borderRadius: 3,
         }}
       >
@@ -269,8 +271,8 @@ const Dashboard: React.FC = () => {
               fontWeight: 600,
               borderColor: 'transparent',
             } : {
-              borderColor: 'rgba(99, 102, 241, 0.2)',
-              color: '#94a3b8',
+              borderColor: `rgba(99, 102, 241, ${mode === 'dark' ? '0.2' : '0.25'})`,
+              color: mode === 'dark' ? '#94a3b8' : '#64748b',
               '&:hover': { borderColor: 'rgba(99, 102, 241, 0.4)', background: 'rgba(99, 102, 241, 0.06)' },
             }}
           />
@@ -286,15 +288,15 @@ const Dashboard: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'space-between',
           borderRadius: 2,
-          border: '1px solid rgba(99, 102, 241, 0.12)',
-          background: 'rgba(18, 18, 42, 0.45)',
+          border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.12' : '0.18'})`,
+          background: mode === 'dark' ? 'rgba(18, 18, 42, 0.45)' : 'rgba(255, 255, 255, 0.7)',
         }}
       >
-        <Typography variant="body2" sx={{ color: '#94a3b8' }}>
+        <Typography variant="body2" sx={{ color: mode === 'dark' ? '#94a3b8' : '#64748b' }}>
           {loading ? 'Loading tools...' : `Showing ${filteredTools.length} of ${typeFiltered.length} projects`}
         </Typography>
         {stats.topRated && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: '#c4b5fd' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: mode === 'dark' ? '#c4b5fd' : '#7c3aed' }}>
             <AutoAwesome sx={{ fontSize: 16 }} />
             <Typography variant="caption">
               Top rated: {stats.topRated.name} ({stats.topRated.rating})
@@ -307,7 +309,7 @@ const Dashboard: React.FC = () => {
         <Grid container spacing={3}>
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Grid item xs={12} sm={6} md={4} key={i}>
-              <Card sx={{ height: 280, background: 'rgba(18,18,42,0.4)' }}>
+              <Card sx={{ height: 280, background: mode === 'dark' ? 'rgba(18,18,42,0.4)' : 'rgba(255,255,255,0.6)' }}>
                 <CardContent>
                   <Skeleton variant="rectangular" width={48} height={48} sx={{ borderRadius: 2, mb: 2, bgcolor: 'rgba(99,102,241,0.08)' }} />
                   <Skeleton width="60%" height={28} sx={{ bgcolor: 'rgba(99,102,241,0.08)' }} />
@@ -327,9 +329,9 @@ const Dashboard: React.FC = () => {
                   height: '100%',
                   display: 'flex',
                   flexDirection: 'column',
-                  background: 'rgba(18, 18, 42, 0.6)',
+                  background: mode === 'dark' ? 'rgba(18, 18, 42, 0.6)' : 'rgba(255, 255, 255, 0.75)',
                   backdropFilter: 'blur(16px)',
-                  border: '1px solid rgba(99, 102, 241, 0.1)',
+                  border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.1' : '0.18'})`,
                   transition: 'transform 0.3s, box-shadow 0.3s, border-color 0.3s',
                   '&:hover': {
                     transform: 'translateY(-4px)',
@@ -365,19 +367,19 @@ const Dashboard: React.FC = () => {
                   )}
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <Star sx={{ fontSize: 16, color: '#fbbf24' }} />
-                    <Typography variant="body2" fontWeight={600} sx={{ color: '#f1f5f9' }}>{tool.rating}</Typography>
-                    <IconButton size="small" onClick={() => handleFavoriteToggle(tool.id)} sx={{ color: '#94a3b8' }}>
+                    <Typography variant="body2" fontWeight={600} sx={{ color: mode === 'dark' ? '#f1f5f9' : '#0f172a' }}>{tool.rating}</Typography>
+                    <IconButton size="small" onClick={() => handleFavoriteToggle(tool.id)} sx={{ color: mode === 'dark' ? '#94a3b8' : '#64748b' }}>
                       {tool.is_favorite ? <Favorite fontSize="small" sx={{ color: '#f87171' }} /> : <FavoriteBorder fontSize="small" />}
                     </IconButton>
                   </Box>
                 </Box>
                 <CardContent sx={{ flexGrow: 1, pt: 0 }}>
-                  <Typography variant="h6" gutterBottom noWrap sx={{ color: '#f1f5f9' }}>{tool.name}</Typography>
+                  <Typography variant="h6" gutterBottom noWrap sx={{ color: mode === 'dark' ? '#f1f5f9' : '#0f172a' }}>{tool.name}</Typography>
                   <Typography
                     variant="body2"
                     sx={{
                       mb: 2,
-                      color: '#94a3b8',
+                      color: mode === 'dark' ? '#94a3b8' : '#64748b',
                       display: '-webkit-box',
                       WebkitLineClamp: 3,
                       WebkitBoxOrient: 'vertical',
@@ -393,13 +395,17 @@ const Dashboard: React.FC = () => {
                         size="small"
                         label={c}
                         variant="outlined"
-                        sx={{ borderColor: 'rgba(99,102,241,0.2)', color: '#94a3b8', fontSize: '0.7rem' }}
+                        sx={{ 
+                          borderColor: `rgba(99,102,241,${mode === 'dark' ? '0.2' : '0.25'})`, 
+                          color: mode === 'dark' ? '#94a3b8' : '#64748b', 
+                          fontSize: '0.7rem' 
+                        }}
                       />
                     ))}
                   </Box>
                 </CardContent>
                 <CardActions sx={{ px: 2, pb: 2, pt: 0, justifyContent: 'space-between' }}>
-                  <Button size="small" onClick={() => { setSelectedTool(tool); setToolInfoDialogOpen(true); }} sx={{ color: '#818cf8' }}>
+                  <Button size="small" onClick={() => { setSelectedTool(tool); setToolInfoDialogOpen(true); }} sx={{ color: mode === 'dark' ? '#818cf8' : '#4f46e5' }}>
                     Details
                   </Button>
                   <Button size="small" variant="contained" onClick={() => navigate(resolveToolRoute(tool.link))}>
@@ -413,7 +419,7 @@ const Dashboard: React.FC = () => {
       ) : (
         <Box sx={{ textAlign: 'center', py: 10 }}>
           <FilterList sx={{ fontSize: 48, mb: 2 }} className="pulse-icon" style={{ color: '#6366f1' }} />
-          <Typography variant="h6" sx={{ color: '#94a3b8' }}>No tools match your filters</Typography>
+          <Typography variant="h6" sx={{ color: mode === 'dark' ? '#94a3b8' : '#64748b' }}>No tools match your filters</Typography>
           <Button variant="outlined" sx={{ mt: 2 }} onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}>
             Reset filters
           </Button>
@@ -424,35 +430,35 @@ const Dashboard: React.FC = () => {
         <Dialog open={toolInfoDialogOpen} onClose={() => setToolInfoDialogOpen(false)} maxWidth="sm" fullWidth>
           <DialogTitle sx={{ pb: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography variant="h6" fontWeight={600} sx={{ color: '#f1f5f9' }}>{selectedTool.name}</Typography>
+              <Typography variant="h6" fontWeight={600} sx={{ color: mode === 'dark' ? '#f1f5f9' : '#0f172a' }}>{selectedTool.name}</Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <Star sx={{ fontSize: 16, color: '#fbbf24' }} />
-                <Typography variant="body2" fontWeight={600} sx={{ color: '#f1f5f9' }}>{selectedTool.rating}</Typography>
+                <Typography variant="body2" fontWeight={600} sx={{ color: mode === 'dark' ? '#f1f5f9' : '#0f172a' }}>{selectedTool.rating}</Typography>
               </Box>
             </Box>
           </DialogTitle>
           <DialogContent>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
               {selectedTool.categories.map((c) => (
-                <Chip key={c} size="small" label={c} variant="outlined" sx={{ borderColor: 'rgba(99,102,241,0.2)', color: '#94a3b8' }} />
+                <Chip key={c} size="small" label={c} variant="outlined" sx={{ borderColor: `rgba(99,102,241,${mode === 'dark' ? '0.2' : '0.25'})`, color: mode === 'dark' ? '#94a3b8' : '#64748b' }} />
               ))}
             </Box>
-            <Typography variant="body2" sx={{ mb: 3, color: '#94a3b8' }}>
+            <Typography variant="body2" sx={{ mb: 3, color: mode === 'dark' ? '#94a3b8' : '#64748b' }}>
               {selectedTool.description}
             </Typography>
             {selectedTool.features.length > 0 && (
               <>
-                <Typography variant="subtitle2" fontWeight={600} gutterBottom sx={{ color: '#f1f5f9' }}>Key Features</Typography>
+                <Typography variant="subtitle2" fontWeight={600} gutterBottom sx={{ color: mode === 'dark' ? '#f1f5f9' : '#0f172a' }}>Key Features</Typography>
                 <Box component="ul" sx={{ pl: 2, m: 0 }}>
                   {selectedTool.features.map((f, i) => (
-                    <Typography component="li" variant="body2" key={i} sx={{ mb: 0.5, color: '#94a3b8' }}>{f}</Typography>
+                    <Typography component="li" variant="body2" key={i} sx={{ mb: 0.5, color: mode === 'dark' ? '#94a3b8' : '#64748b' }}>{f}</Typography>
                   ))}
                 </Box>
               </>
             )}
           </DialogContent>
           <MuiDialogActions>
-            <Button onClick={() => setToolInfoDialogOpen(false)} sx={{ color: '#94a3b8' }}>Close</Button>
+            <Button onClick={() => setToolInfoDialogOpen(false)} sx={{ color: mode === 'dark' ? '#94a3b8' : '#64748b' }}>Close</Button>
             <Button
               variant="contained"
               onClick={() => {

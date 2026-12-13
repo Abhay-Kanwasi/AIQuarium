@@ -17,8 +17,10 @@ import { ContentCopy, Save, Summarize } from '@mui/icons-material';
 import ThemedLayout from '../layout/ThemedLayout';
 import MarkdownContent from '../common/MarkdownContent';
 import axiosService, { getBaseURL } from '../../helpers/axios';
+import { useThemeMode } from '../../context/ThemeContext';
 
 const TextSummarizer: React.FC = () => {
+  const { mode } = useThemeMode();
   const [inputText, setInputText] = useState('');
   const [summary, setSummary] = useState('');
   const [loading, setLoading] = useState(false);
@@ -96,9 +98,9 @@ const TextSummarizer: React.FC = () => {
         sx={{
           p: 3,
           mb: 3,
-          background: 'rgba(18, 18, 42, 0.6)',
+          background: mode === 'dark' ? 'rgba(18, 18, 42, 0.6)' : 'rgba(255, 255, 255, 0.75)',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(99, 102, 241, 0.12)',
+          border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.12' : '0.18'})`,
           borderRadius: 3,
         }}
       >
@@ -140,9 +142,9 @@ const TextSummarizer: React.FC = () => {
           elevation={0}
           sx={{
             p: 3,
-            background: 'rgba(18, 18, 42, 0.6)',
+            background: mode === 'dark' ? 'rgba(18, 18, 42, 0.6)' : 'rgba(255, 255, 255, 0.75)',
             backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(99, 102, 241, 0.12)',
+            border: `1px solid rgba(99, 102, 241, ${mode === 'dark' ? '0.12' : '0.18'})`,
             borderRadius: 3,
           }}
         >

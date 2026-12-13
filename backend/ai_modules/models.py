@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
 
@@ -36,6 +38,15 @@ class Conversation(models.Model):
     summary = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # External/public identifier for deep-linking (alphanumeric only).
+    # This is the "single source of truth" for frontend URLs.
+    public_id = models.CharField(
+        max_length=32,
+        unique=True,
+        editable=False,
+        default=lambda: uuid.uuid4().hex,
+    )
 
     class Meta:
         ordering = ["-updated_at"]

@@ -11,19 +11,14 @@ services:
     env_file:
       - .env
     environment:
-      - SQL_ENGINE=django.db.backends.postgresql
-      - SQL_DATABASE=${DB_NAME}
-      - SQL_USER=${DB_USER}
-      - SQL_PASSWORD=${DB_PASSWORD}
       - SQL_HOST=db
-      - SQL_PORT=5432
     depends_on:
       db:
-        condition: service_healthy  
+        condition: service_healthy
     networks:
       - aiquarium-network
     restart: unless-stopped
-    command: sh -c "python manage.py makemigrations --noinput && python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    command: sh -c "python manage.py migrate --noinput && python manage.py load_aimodel_data && python manage.py runserver 0.0.0.0:8000"
 
   frontend:
     build:
@@ -35,13 +30,12 @@ services:
     volumes:
       - ../frontend:/app
       - /app/node_modules
-    working_dir: /app
     env_file:
-      - ../.env
+      - ../frontend/.env
     networks:
       - aiquarium-network
     restart: unless-stopped
-    command: npm run dev
+    command: npm run dev -- --host 0.0.0.0 --port 5173
 
   db:
     image: postgres:16
@@ -51,10 +45,10 @@ services:
       POSTGRES_PASSWORD: aiquarium
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "aiquarium"]
-      interval: 10s
-      timeout: 5s
+      interval: 5s
+      timeout: 3s
       retries: 5
-    networks:  
+    networks:
       - aiquarium-network
     volumes:
       - pgdata:/var/lib/postgresql/data

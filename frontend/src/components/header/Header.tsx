@@ -22,11 +22,14 @@ import {
 } from '@mui/material';
 import {
   AutoAwesome,
+  DarkMode,
+  LightMode,
   Menu as MenuIcon,
   Dashboard,
   Logout,
   Person,
 } from '@mui/icons-material';
+import { useThemeMode } from '../../context/ThemeContext';
 
 const navItems = [
   { label: 'Dashboard', path: '/dashboard', icon: <Dashboard fontSize="small" /> },
@@ -36,6 +39,7 @@ const HeaderBar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
+  const { mode, toggleMode } = useThemeMode();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -61,7 +65,7 @@ const HeaderBar: React.FC = () => {
         position="sticky"
         elevation={0}
         sx={{
-          background: 'rgba(6, 6, 15, 0.7)',
+          background: mode === 'dark' ? 'rgba(6, 6, 15, 0.7)' : 'rgba(248, 250, 252, 0.85)',
           backdropFilter: 'blur(16px)',
           borderBottom: '1px solid rgba(99, 102, 241, 0.1)',
           '&::after': {
@@ -106,12 +110,14 @@ const HeaderBar: React.FC = () => {
                   startIcon={item.icon}
                   onClick={() => navigate(item.path)}
                   sx={{
-                    color: isActive(item.path) ? '#f1f5f9' : '#64748b',
+                    color: isActive(item.path) 
+                      ? (mode === 'dark' ? '#f1f5f9' : '#0f172a') 
+                      : (mode === 'dark' ? '#64748b' : '#64748b'),
                     position: 'relative',
                     px: 1.5,
                     minWidth: 'auto',
                     '&:hover': {
-                      color: '#f1f5f9',
+                      color: mode === 'dark' ? '#f1f5f9' : '#0f172a',
                       backgroundColor: 'rgba(99, 102, 241, 0.06)',
                     },
                     '&::after': isActive(item.path) ? {
@@ -136,6 +142,13 @@ const HeaderBar: React.FC = () => {
 
           {auth ? (
             <>
+              <IconButton
+                onClick={toggleMode}
+                size="small"
+                sx={{ ml: 0.5, color: mode === 'dark' ? '#94a3b8' : '#64748b' }}
+              >
+                {mode === 'dark' ? <LightMode fontSize="small" /> : <DarkMode fontSize="small" />}
+              </IconButton>
               <IconButton onClick={(e) => setAnchorEl(e.currentTarget)} size="small" sx={{ ml: 0.5 }}>
                 <Avatar
                   sx={{
@@ -155,7 +168,17 @@ const HeaderBar: React.FC = () => {
                 onClose={() => setAnchorEl(null)}
                 transformOrigin={{ horizontal: 'right', vertical: 'top' }}
                 anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-                slotProps={{ paper: { sx: { mt: 1, minWidth: 180, background: 'rgba(18,18,42,0.9)', backdropFilter: 'blur(20px)' } } }}
+                slotProps={{ 
+                  paper: { 
+                    sx: { 
+                      mt: 1, 
+                      minWidth: 180, 
+                      background: mode === 'dark' ? 'rgba(18,18,42,0.95)' : 'rgba(255,255,255,0.95)', 
+                      backdropFilter: 'blur(20px)',
+                      border: '1px solid rgba(99, 102, 241, 0.1)',
+                    } 
+                  } 
+                }}
               >
                 <MenuItem disabled sx={{ opacity: '1 !important' }}>
                   <Box>
@@ -200,7 +223,7 @@ const HeaderBar: React.FC = () => {
             sx: {
               width: 260,
               pt: 1,
-              background: 'rgba(6, 6, 15, 0.95)',
+              background: mode === 'dark' ? 'rgba(6, 6, 15, 0.95)' : 'rgba(255,255,255,0.95)',
               backdropFilter: 'blur(20px)',
               borderRight: '1px solid rgba(99, 102, 241, 0.1)',
             },
@@ -228,10 +251,19 @@ const HeaderBar: React.FC = () => {
                   },
                 }}
               >
-                <ListItemIcon sx={{ minWidth: 36, color: isActive(item.path) ? '#a855f7' : '#64748b' }}>
+                <ListItemIcon sx={{ minWidth: 36, color: isActive(item.path) ? '#a855f7' : (mode === 'dark' ? '#64748b' : '#64748b') }}>
                   {item.icon}
                 </ListItemIcon>
-                <ListItemText primary={item.label} sx={{ '& .MuiTypography-root': { color: isActive(item.path) ? '#f1f5f9' : '#94a3b8' } }} />
+                <ListItemText 
+                  primary={item.label} 
+                  sx={{ 
+                    '& .MuiTypography-root': { 
+                      color: isActive(item.path) 
+                        ? (mode === 'dark' ? '#f1f5f9' : '#0f172a') 
+                        : (mode === 'dark' ? '#94a3b8' : '#64748b') 
+                    } 
+                  }} 
+                />
               </ListItemButton>
             </ListItem>
           ))}
